@@ -1,0 +1,73 @@
+# DR34MLESS
+
+An 8-voice synthesizer by **swtdr34mz**, after the Black Corporation Deckard's Dream MKII (itself after the Yamaha
+CS-80, the Blade Runner synth): every voice two complete synths, LAYER I and LAYER II - a VCO (pulse with its own PWM,
+saw, noise, a sine past the filters), a 12 dB high-pass and low-pass in series, the CS-80's filter envelope (IL, AL,
+A, D, R), a VCA with its ADSR, velocity and pressure on brilliance and level for each layer - then the master section
+(PITCH, DETUNE CH II, FEET, the SUB OSCILLATOR, MIX / BRIL. / RESO., TOUCH RESPONSE, KEYBOARD CONTROL, PORT/GLISS,
+SUSTAIN I / II), the expander (ring modulator, chorus, tremolo) and SPACE, a long dark hall after the Lexicon 224.
+VST3 for Windows, VST3 / AU for the Mac, VST3 / LV2 for Linux.
+
+![DR34MLESS - the panel](docs/panel.png)
+
+![DR34MLESS - STUDIO](docs/studio.png)
+
+## Download
+
+[Releases](https://github.com/swtdr34mz-afk/DR34MLESS/releases) → the newest → **DR34MLESS-Windows.zip**,
+**DR34MLESS-macOS.zip** or **DR34MLESS-Linux.tar.gz**.
+
+## Installieren
+
+- **Windows:** Zip entpacken, den Ordner `DR34MLESS.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren, in der
+  DAW die Plugins neu einlesen. Hersteller: swtdr34mz.
+- **Mac:** Zip entpacken. `DR34MLESS.vst3` nach `~/Library/Audio/Plug-Ins/VST3/`, `DR34MLESS.component` nach
+  `~/Library/Audio/Plug-Ins/Components/` (Logic, Ableton als AU). Beim ersten Start meldet macOS ggf., dass der
+  Entwickler nicht verifiziert ist: Systemeinstellungen → Datenschutz & Sicherheit → *Trotzdem öffnen*.
+- **Linux:** `tar xzf DR34MLESS-Linux.tar.gz`; `DR34MLESS.vst3` nach `~/.vst3/`, `DR34MLESS.lv2` nach `~/.lv2/`
+  (Bitwig, Reaper, Ardour). `DR34MLESS` ist die Standalone-App (JACK oder ALSA).
+
+## Bedienung
+
+Zwei Ansichten im selben Fenster:
+
+- **PANEL** – das MKII wie es ist: oben die beiden Layer (VCO, VCF, VCA, TOUCH RESPONSE), darunter die Master-Reihe,
+  rechts der TONE SELECTOR mit dem OLED und VOLUME. Darunter der **EXPANDER** (Ring-Modulator, Chorus, Tremolo,
+  SPACE 224, die Druck-Quelle, Ribbon). Die Knöpfe unter dem OLED: **UP / DOWN** nächster / voriger Patch,
+  **ENTER** die Patch-Liste, **CANCEL** das Menü (Stimmen, Zeiten, Mod-Rad, Bend …), **SHIFT** speichert (WRITE),
+  **PANEL** lädt INIT. Ein Klick aufs OLED: die Liste; Mausrad drüber: blättern. **STUDIO VIEW** (rechts unten)
+  schaltet um.
+- **STUDIO** – für die Maus: oben **LAYER I / LAYER II / I + II** (bei I + II bewegt jeder Regler beide Layer, ihr
+  Abstand bleibt), die Filter als Kurve (Punkt H / L seitlich ziehen: Cutoff, hoch / runter: Resonanz; das gelbe Band
+  zeigt, wohin die Hüllkurve den Filter nimmt), die Filter-Hüllkurve und die VCA-Hüllkurve zum Ziehen, die
+  **Touch-Matrix** (Anschlag und Druck gegen Helligkeit, Lautstärke, Bend, LFO-Tempo, Vibrato, Wah), Sub-Oszillator,
+  Glide; rechts die fünf großen Regler und der Expander; unten das **RIBBON** (irgendwo anfassen und ziehen – wie am
+  CS-80). **PANEL** schaltet zurück.
+- **Druck (Aftertouch):** PRESSURE FROM: **CHANNEL** (Kanal-Aftertouch auf alle gehaltenen Noten), **LAST** (nur die
+  neueste Note), **SWELL** (für Keyboards ohne Aftertouch: der Druck baut sich auf, je länger man die Taste hält –
+  TIME und DEPTH einstellbar) oder **MPE**. Polyphoner Aftertouch wird immer erkannt.
+- **Regler:** ziehen (Shift: fein), Doppelklick: Grundwert, Mausrad. **Rechtsklick:** das Menü der DAW für diesen
+  Parameter (MIDI Learn, Automation …). **CC 74** verschiebt die Helligkeit um die Reglerstellung herum, ohne sie
+  festzuhalten. Mod-Rad (Ziel im Menü), Pitchbend, Sustain (CC 64, mit der SUSTAIN-Zeit).
+- **Patches:** die Werks-Patches (die Blade-Runner-Klänge zuerst), eigene über WRITE nach Dokumente/DR34MLESS/Patches.
+
+## Die Blade-Runner-Patches
+
+Vangelis' eigene Einstellungen wurden nie veröffentlicht. MAIN TITLES, END TITLES, BR BLUES, TEARS IN RAIN & Co. sind
+aus dem gebaut, was über seinen Klang bekannt ist (die zwei Layer, der Bandpass aus HPF und LPF, die IL/AL-Hüllkurve,
+Anschlag und vor allem Druck auf Helligkeit und Lautstärke, das Vibrato über den Druck, die Ribbon-Slides, der lange
+dunkle Hall des Lexicon 224) – und nach Gehör. Am besten mit Aftertouch spielen (oder PRESSURE FROM: SWELL).
+
+## Building
+
+    cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
+
+JUCE 8 comes from GitHub (or `-DDD_JUCE_DIR=/path/to/JUCE`). The engine (`dsp/`) is plain C; its tests:
+
+    cd tests && mkdir -p out && cc -O2 -o demo demo.c ../dsp/[a-z]*.c -lm && ./demo
+
+The factory patches are written in `tools/make_presets.py` (`python3 tools/make_presets.py > dsp/presets.c`;
+`tools/calibrate.sh` evens out their levels).
+
+Deckard's Dream is a trademark of Black Corporation, CS-80 of Yamaha; DR34MLESS is not affiliated with either.
+Fonts: Barlow Condensed, Anonymous Pro (SIL Open Font License).

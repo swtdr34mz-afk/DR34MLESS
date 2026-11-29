@@ -1,0 +1,824 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
+/* The panel: the Deckard's Dream MKII as it stands - the rows of the two layers (VCO, VCF, VCA, TOUCH RESPONSE), the
+ * master row (PITCH, DETUNE CH II, FEET, the SUB OSCILLATOR, MIX / BRIL. / RESO., TOUCH RESPONSE, KEYBOARD CONTROL,
+ * PORT/GLISS, SUSTAIN), the tone selector with its OLED, VOLUME, PHONES, POWER, the name; walnut cheeks. Under it the
+ * expander as a second unit. The coat, the wood, the print and the slots are one picture (drawn again only when the
+ * window grows); the caps, the switches, the knob's line and the OLED are drawn as they move. */
+#include "PluginEditor.h"
+#include "BinaryData.h"
+#include "Art.h"
+#include <cmath>
+#include <algorithm>
+
+using namespace dd_ui;
+using juce::Colour;
+
+namespace {
+constexpr float PI = 3.14159265f;
+const Colour C_PRINT(0xffe8e6e0), C_COAT(0xff2a2b2e), C_EXP(0xff262729);
+constexpr float CHEEK = 70.0f, MAIN_H = 1000.0f, EXP_Y = 1012.0f;
+constexpr float ROW_LEN = 150.0f, EXP_LEN = 76.0f;
+juce::Image *coatImg = nullptr, *expImg = nullptr, *woodImg[4] = { nullptr, nullptr, nullptr, nullptr };
+float coatScale = 0;
+
+juce::uint32 hashOf(const juce::String &s, int x, int y) { return (juce::uint32)(s.hashCode() ^ (x * 31 + y * 7919)) * 2654435761u; }
+
+/* the OLED's font: 5 x 7 dots, ASCII 32 .. 126, a column a byte, the top dot the lowest bit */
+const uint8_t F57[95][5] = {
+    { 0x00, 0x00, 0x00, 0x00, 0x00 }, { 0x00, 0x00, 0x5F, 0x00, 0x00 }, { 0x00, 0x07, 0x00, 0x07, 0x00 }, { 0x14, 0x7F, 0x14, 0x7F, 0x14 },
+    { 0x24, 0x2A, 0x7F, 0x2A, 0x12 }, { 0x23, 0x13, 0x08, 0x64, 0x62 }, { 0x36, 0x49, 0x56, 0x20, 0x50 }, { 0x00, 0x08, 0x07, 0x03, 0x00 },
+    { 0x00, 0x1C, 0x22, 0x41, 0x00 }, { 0x00, 0x41, 0x22, 0x1C, 0x00 }, { 0x2A, 0x1C, 0x7F, 0x1C, 0x2A }, { 0x08, 0x08, 0x3E, 0x08, 0x08 },
+    { 0x00, 0x80, 0x70, 0x30, 0x00 }, { 0x08, 0x08, 0x08, 0x08, 0x08 }, { 0x00, 0x00, 0x60, 0x60, 0x00 }, { 0x20, 0x10, 0x08, 0x04, 0x02 },
+    { 0x3E, 0x51, 0x49, 0x45, 0x3E }, { 0x00, 0x42, 0x7F, 0x40, 0x00 }, { 0x72, 0x49, 0x49, 0x49, 0x46 }, { 0x21, 0x41, 0x49, 0x4D, 0x33 },
+    { 0x18, 0x14, 0x12, 0x7F, 0x10 }, { 0x27, 0x45, 0x45, 0x45, 0x39 }, { 0x3C, 0x4A, 0x49, 0x49, 0x31 }, { 0x41, 0x21, 0x11, 0x09, 0x07 },
+    { 0x36, 0x49, 0x49, 0x49, 0x36 }, { 0x46, 0x49, 0x49, 0x29, 0x1E }, { 0x00, 0x00, 0x14, 0x00, 0x00 }, { 0x00, 0x40, 0x34, 0x00, 0x00 },
+    { 0x00, 0x08, 0x14, 0x22, 0x41 }, { 0x14, 0x14, 0x14, 0x14, 0x14 }, { 0x00, 0x41, 0x22, 0x14, 0x08 }, { 0x02, 0x01, 0x59, 0x09, 0x06 },
+    { 0x3E, 0x41, 0x5D, 0x59, 0x4E }, { 0x7C, 0x12, 0x11, 0x12, 0x7C }, { 0x7F, 0x49, 0x49, 0x49, 0x36 }, { 0x3E, 0x41, 0x41, 0x41, 0x22 },
+    { 0x7F, 0x41, 0x41, 0x41, 0x3E }, { 0x7F, 0x49, 0x49, 0x49, 0x41 }, { 0x7F, 0x09, 0x09, 0x09, 0x01 }, { 0x3E, 0x41, 0x41, 0x51, 0x73 },
+    { 0x7F, 0x08, 0x08, 0x08, 0x7F }, { 0x00, 0x41, 0x7F, 0x41, 0x00 }, { 0x20, 0x40, 0x41, 0x3F, 0x01 }, { 0x7F, 0x08, 0x14, 0x22, 0x41 },
+    { 0x7F, 0x40, 0x40, 0x40, 0x40 }, { 0x7F, 0x02, 0x1C, 0x02, 0x7F }, { 0x7F, 0x04, 0x08, 0x10, 0x7F }, { 0x3E, 0x41, 0x41, 0x41, 0x3E },
+    { 0x7F, 0x09, 0x09, 0x09, 0x06 }, { 0x3E, 0x41, 0x51, 0x21, 0x5E }, { 0x7F, 0x09, 0x19, 0x29, 0x46 }, { 0x26, 0x49, 0x49, 0x49, 0x32 },
+    { 0x03, 0x01, 0x7F, 0x01, 0x03 }, { 0x3F, 0x40, 0x40, 0x40, 0x3F }, { 0x1F, 0x20, 0x40, 0x20, 0x1F }, { 0x3F, 0x40, 0x38, 0x40, 0x3F },
+    { 0x63, 0x14, 0x08, 0x14, 0x63 }, { 0x03, 0x04, 0x78, 0x04, 0x03 }, { 0x61, 0x59, 0x49, 0x4D, 0x43 }, { 0x00, 0x7F, 0x41, 0x41, 0x41 },
+    { 0x02, 0x04, 0x08, 0x10, 0x20 }, { 0x00, 0x41, 0x41, 0x41, 0x7F }, { 0x04, 0x02, 0x01, 0x02, 0x04 }, { 0x40, 0x40, 0x40, 0x40, 0x40 },
+    { 0x00, 0x03, 0x07, 0x08, 0x00 }, { 0x20, 0x54, 0x54, 0x78, 0x40 }, { 0x7F, 0x28, 0x44, 0x44, 0x38 }, { 0x38, 0x44, 0x44, 0x44, 0x28 },
+    { 0x38, 0x44, 0x44, 0x28, 0x7F }, { 0x38, 0x54, 0x54, 0x54, 0x18 }, { 0x00, 0x08, 0x7E, 0x09, 0x02 }, { 0x18, 0xA4, 0xA4, 0x9C, 0x78 },
+    { 0x7F, 0x08, 0x04, 0x04, 0x78 }, { 0x00, 0x44, 0x7D, 0x40, 0x00 }, { 0x20, 0x40, 0x40, 0x3D, 0x00 }, { 0x7F, 0x10, 0x28, 0x44, 0x00 },
+    { 0x00, 0x41, 0x7F, 0x40, 0x00 }, { 0x7C, 0x04, 0x78, 0x04, 0x78 }, { 0x7C, 0x08, 0x04, 0x04, 0x78 }, { 0x38, 0x44, 0x44, 0x44, 0x38 },
+    { 0xFC, 0x18, 0x24, 0x24, 0x18 }, { 0x18, 0x24, 0x24, 0x18, 0xFC }, { 0x7C, 0x08, 0x04, 0x04, 0x08 }, { 0x48, 0x54, 0x54, 0x54, 0x24 },
+    { 0x04, 0x04, 0x3F, 0x44, 0x24 }, { 0x3C, 0x40, 0x40, 0x20, 0x7C }, { 0x1C, 0x20, 0x40, 0x20, 0x1C }, { 0x3C, 0x40, 0x30, 0x40, 0x3C },
+    { 0x44, 0x28, 0x10, 0x28, 0x44 }, { 0x4C, 0x90, 0x90, 0x90, 0x7C }, { 0x44, 0x64, 0x54, 0x4C, 0x44 }, { 0x00, 0x08, 0x36, 0x41, 0x00 },
+    { 0x00, 0x00, 0x77, 0x00, 0x00 }, { 0x00, 0x41, 0x36, 0x08, 0x00 }, { 0x02, 0x01, 0x02, 0x04, 0x02 },
+};
+
+/* a wave's little picture (the FUNCTION slider, the VCO's switches) */
+void wavePath(juce::Graphics &g, const juce::String &w, juce::Rectangle<float> r, float th)
+{
+    juce::Path p;
+    float x0 = r.getX(), x1 = r.getRight(), y0 = r.getY(), y1 = r.getBottom(), ym = r.getCentreY();
+    if (w == "~sine") {
+        for (int i = 0; i <= 24; i++) { float t = (float)i / 24.0f; float x = x0 + (x1 - x0) * t, y = ym - std::sin(t * 2 * PI) * (y1 - y0) * 0.5f; if (i == 0) p.startNewSubPath(x, y); else p.lineTo(x, y); }
+    } else if (w == "~saw") { p.startNewSubPath(x0, y1); p.lineTo(x1, y0); p.lineTo(x1, y1); }
+    else if (w == "~ramp") { p.startNewSubPath(x0, y1); p.lineTo(x0, y0); p.lineTo(x1, y1); }
+    else if (w == "~square") { p.startNewSubPath(x0, y1); p.lineTo(x0, y0); p.lineTo((x0 + x1) * 0.5f, y0); p.lineTo((x0 + x1) * 0.5f, y1); p.lineTo(x1, y1); p.lineTo(x1, y0); }
+    else if (w == "~pulse") { p.startNewSubPath(x0, y1); p.lineTo(x0, y0); p.lineTo(x0 + (x1 - x0) * 0.4f, y0); p.lineTo(x0 + (x1 - x0) * 0.4f, y1); p.lineTo(x1, y1); }
+    else if (w == "~sawup") { p.startNewSubPath(x0, y1); p.lineTo(x1, y0); }
+    g.strokePath(p, juce::PathStrokeType(th, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+}
+} // namespace
+
+void dd_ui::releasePanelImages()
+{
+    delete coatImg; coatImg = nullptr; delete expImg; expImg = nullptr;
+    for (auto *&w : woodImg) { delete w; w = nullptr; }
+    coatScale = 0;
+}
+
+/* --------------------------------------------------------------------------------- slider --- */
+CsSlider::CsSlider(Shell &s, std::function<int()> t, juce::String l, int c, float trackLen)
+    : Control(s, std::move(t), std::move(l)), colour(c), len(trackLen), variant(hashOf(label, 0, 0)) {}
+juce::Rectangle<float> CsSlider::track() const { return { (float)getWidth() * 0.5f - 3.5f, TOP, 7.0f, len }; }
+float CsSlider::panelPos() const { float f = norm(); return dd_param_info(index())->top_min ? 1.0f - f : f; }
+float CsSlider::posOf(float f) const { return TOP + len - f * len; }
+void CsSlider::paint(juce::Graphics &g)
+{
+    auto t = track();
+    float y = posOf(panelPos());
+    float phys = g.getInternalContext().getPhysicalPixelScaleFactor();
+    float sc = juce::jlimit(1.0f, 4.0f, std::ceil(phys * 2.0f) / 2.0f);
+    auto img = bare ? dd_art::bareStem(variant + (juce::uint32)getX(), sc, (float)getX() + t.getCentreX(), (float)getY() + y)
+                    : dd_art::cap((dd_art::CapColour)colour, variant + (juce::uint32)getX() * 13u + (juce::uint32)getY(), sc,
+                                  (float)getX() + t.getCentreX(), (float)getY() + y);
+    g.drawImage(img, juce::Rectangle<float>(t.getCentreX() - dd_art::CAP_FX, y - dd_art::CAP_FY, dd_art::CAP_W, dd_art::CAP_H),
+                juce::RectanglePlacement::stretchToFit);
+}
+void CsSlider::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startPos = panelPos(); begin(); }
+void CsSlider::mouseDrag(const juce::MouseEvent &e)
+{
+    if (menuClick || e.mods.isPopupMenu()) return;
+    float sens = len * (e.mods.isShiftDown() ? 5.0f : 1.0f);
+    float f = juce::jlimit(0.0f, 1.0f, startPos - (float)e.getDistanceFromDragStartY() / sens);
+    setNorm(dd_param_info(index())->top_min ? 1.0f - f : f);
+}
+void CsSlider::mouseUp(const juce::MouseEvent &) { if (!menuClick) end(); menuClick = false; }
+void CsSlider::mouseDoubleClick(const juce::MouseEvent &e) { if (!e.mods.isPopupMenu()) resetToDefault(); }
+void CsSlider::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
+{
+    bool inv = dd_param_info(index())->top_min;
+    float d = (w.isReversed ? -w.deltaY : w.deltaY) * (inv ? -1.0f : 1.0f);
+    begin();
+    if (dd_param_info(index())->kind == PK_CHOICE) { if (d != 0) setValue(value() + (d > 0 ? 1.0f : -1.0f)); }
+    else setValue(value() + d * 0.04f);
+    end();
+}
+
+/* ------------------------------------------------------------------------------ the switch --- */
+void CsSwitch::paint(juce::Graphics &g)
+{
+    bool down = value() > 0.5f;
+    if (downIsFirst) down = !down;
+    dd_art::slide(g, getLocalBounds().toFloat().reduced(3.0f), down, hashOf(label, getX(), getY()));
+}
+void CsSwitch::mouseDown(const juce::MouseEvent &e)
+{
+    if (hostMenu(e)) return;
+    begin(); setValue(value() > 0.5f ? 0.0f : 1.0f); end();
+    repaint();
+}
+
+/* ---------------------------------------------------------------------------- the knob --- */
+void VolumeKnob::paint(juce::Graphics &g)
+{
+    float R = diameter * 0.5f, cx = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f;
+    float a = -0.75f * PI + 1.5f * PI * norm();
+    float sx = std::sin(a), sy = -std::cos(a), r0 = R * 0.45f, r1 = R * 0.8f;
+    g.setColour(Colour(0x90000000));
+    g.drawLine(cx + sx * r0 - 0.5f, cy + sy * r0 + 0.8f, cx + sx * r1 - 0.5f, cy + sy * r1 + 0.8f, 4.0f);
+    g.setColour(Colour(0xfff1efe8));
+    g.drawLine(cx + sx * r0, cy + sy * r0, cx + sx * r1, cy + sy * r1, 3.0f);
+}
+void VolumeKnob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }
+void VolumeKnob::mouseDrag(const juce::MouseEvent &e)
+{
+    if (menuClick || e.mods.isPopupMenu()) return;
+    setValue(startV - (float)e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 900.0f : 220.0f));
+}
+void VolumeKnob::mouseUp(const juce::MouseEvent &) { if (!menuClick) end(); menuClick = false; }
+void VolumeKnob::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) { begin(); setValue(value() + w.deltaY * 0.05f); end(); }
+
+void RoundButton::paint(juce::Graphics &g)
+{
+    auto b = getLocalBounds().toFloat();
+    dd_art::roundButton(g, b.getCentre(), b.getWidth() * 0.5f - 4.0f, down, (juce::uint32)label.hashCode());
+}
+
+/* ---------------------------------------------------------------------------------- OLED --- */
+void Oled::clear() { memset(fb, 0, sizeof fb); }
+void Oled::fill(int x, int y, int w, int h, uint8_t v)
+{
+    for (int j = std::max(0, y); j < std::min(DH, y + h); j++)
+        for (int i = std::max(0, x); i < std::min(DW, x + w); i++) fb[j][i] = v;
+}
+void Oled::frame(int x, int y, int w, int h) { fill(x, y, w, 1); fill(x, y + h - 1, w, 1); fill(x, y, 1, h); fill(x + w - 1, y, 1, h); }
+void Oled::text(int x, int y, const juce::String &s, int scale, bool inverse)
+{
+    for (int k = 0; k < s.length(); k++) {
+        juce::juce_wchar ch = s[k];
+        if (ch < 32 || ch > 126) ch = '?';
+        const uint8_t *col = F57[ch - 32];
+        for (int cx = 0; cx < 6; cx++)
+            for (int cy = 0; cy < 8; cy++) {
+                bool on = cx < 5 && (col[cx] >> cy) & 1;
+                if (inverse) on = !on;
+                if (!on && !inverse) continue;
+                for (int sy = 0; sy < scale; sy++)
+                    for (int sx = 0; sx < scale; sx++) {
+                        int px = x + (k * 6 + cx) * scale + sx, py = y + cy * scale + sy;
+                        if (px >= 0 && px < DW && py >= 0 && py < DH) fb[py][px] = on ? 1 : 0;
+                    }
+            }
+    }
+}
+
+void Oled::compose()
+{
+    clear();
+    auto &P = shell.proc;
+    juce::uint32 now = juce::Time::getMillisecondCounter();
+    int prog = P.getCurrentProgram();
+    if (shell.message.isNotEmpty() && now - shell.messageAt < 1800) {
+        text(2, 4, "MESSAGE");
+        fill(0, 13, DW, 1);
+        auto m = shell.message.toUpperCase();
+        text(2, 22, m.substring(0, 21));
+        if (m.length() > 21) text(2, 32, m.substring(21, 42));
+        return;
+    }
+    bool spy = shell.lastTouched >= 0 && now - shell.touchedAt < 1600 && shell.view() == 0;
+    if (spy) {
+        int i = shell.lastTouched;
+        juce::String nm = juce::String(dd_param_info(i)->name).toUpperCase();
+        fill(0, 0, DW, 10); text(2, 1, nm.substring(0, 21), 1, true);
+        juce::String val = ddValueText(i, P.value(i)).toUpperCase();
+        text(2, 18, val.substring(0, 10), 2);
+        auto kind = dd_param_info(i)->kind;
+        float m = dd_param_max(i), f = m > 0 ? P.value(i) / m : 0;
+        if (kind == PK_SLIDER || kind == PK_BIPOLAR) {
+            frame(2, 44, DW - 4, 9);
+            fill(4, 46, (int)std::lround(juce::jlimit(0.0f, 1.0f, f) * (float)(DW - 8)), 5);
+            if (kind == PK_BIPOLAR) fill(DW / 2, 42, 1, 13);
+        } else if (kind == PK_CHOICE) {
+            int n = dd_param_info(i)->count, k = (int)std::lround(P.value(i));
+            float w = (float)(DW - 4) / (float)n;
+            for (int q = 0; q < n; q++) {
+                int x0 = 2 + (int)(w * (float)q), x1 = 2 + (int)(w * (float)(q + 1)) - 2;
+                if (q == k) fill(x0, 44, x1 - x0, 9); else frame(x0, 47, x1 - x0, 3);
+            }
+        }
+        return;
+    }
+    /* the patch: its bank and number, the voices playing, its name */
+    juce::String bank = prog < DD_NPRESETS ? "FCTRY" : "USER";
+    int num = prog < DD_NPRESETS ? prog : prog - DD_NPRESETS + 1;
+    text(2, 1, bank);
+    text(38, 1, juce::String(num).paddedLeft('0', 3));
+    for (int v = 0; v < DD_NVOICE; v++) {
+        int x = 74 + v * 6;
+        if (P.voiceMeter[v].load() > 0.002f) fill(x, 2, 5, 6); else frame(x, 2, 5, 6);
+    }
+    fill(0, 11, DW, 1);
+    juce::String name = P.getProgramName(prog).toUpperCase();
+    if (name.length() <= 10) text(64 - name.length() * 6, 17, name, 2);
+    else { text(64 - juce::jmin(21, name.length()) * 3, 21, name.substring(0, 21)); }
+    juce::String cat = prog < DD_NPRESETS ? juce::String(DD_PRESETS[prog].category) : "USER";
+    text(64 - cat.length() * 3, 37, cat);
+    fill(0, 52, DW, 1);
+    /* what the four buttons under it do now */
+    text(3, 56, "NEXT"); text(35, 56, "PREV"); text(67, 56, "LIST"); text(99, 56, "MENU");
+}
+
+bool Oled::refresh()
+{
+    compose();
+    if (memcmp(fb, shown, sizeof fb) == 0) return false;
+    memcpy(shown, fb, sizeof fb);
+    return true;
+}
+
+void Oled::paint(juce::Graphics &g)
+{
+    auto r = getLocalBounds().toFloat();
+    g.setColour(Colour(0xff030406)); g.fillRect(r);
+    float dw = r.getWidth() / (float)DW, dh = r.getHeight() / (float)DH;
+    /* the dots: white with a breath of blue, a soft bloom round the lit ones */
+    for (int y = 0; y < DH; y++)
+        for (int x = 0; x < DW; x++)
+            if (shown[y][x]) {
+                g.setColour(Colour(0x30bcd6ff));
+                g.fillRect(r.getX() + (float)x * dw - dw * 0.35f, r.getY() + (float)y * dh - dh * 0.35f, dw * 1.7f, dh * 1.7f);
+            }
+    for (int y = 0; y < DH; y++)
+        for (int x = 0; x < DW; x++)
+            if (shown[y][x]) {
+                g.setColour(Colour(0xffe8f0ff));
+                g.fillRect(r.getX() + (float)x * dw + dw * 0.08f, r.getY() + (float)y * dh + dh * 0.08f, dw * 0.84f, dh * 0.84f);
+            }
+    dd_art::oledGlass(g, r);
+    dd_art::glassScratch(g, { r.getX() + r.getWidth() * 0.12f, r.getBottom() - 4 }, { r.getX() + r.getWidth() * 0.58f, r.getY() + 6 }, 0.5f, 0x6A55u);
+    dd_art::glassScratch(g, { r.getX() + r.getWidth() * 0.13f, r.getBottom() - 4.5f }, { r.getX() + r.getWidth() * 0.585f, r.getY() + 6.5f }, 0.5f, 0x6A57u);
+    dd_art::glassScratch(g, { r.getX() + r.getWidth() * 0.66f, r.getY() + r.getHeight() * 0.62f }, { r.getX() + r.getWidth() * 0.83f, r.getY() + r.getHeight() * 0.48f }, -0.3f, 0x6A56u);
+}
+
+void Oled::mouseDown(const juce::MouseEvent &) { shell.choosePatch(this); }
+void Oled::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
+{
+    if (w.deltaY != 0) shell.stepPatch(w.deltaY > 0 ? -1 : 1);
+}
+
+/* ---------------------------------------------------------------------------------- panel --- */
+PanelView::PanelView(Shell &s) : oled(s), shell(s)
+{
+    setSize(Shell::W, Shell::H);
+    build();
+    tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+}
+PanelView::~PanelView()
+{
+    abortUpgrade.store(true);
+    if (upgrader.joinable()) upgrader.join();
+}
+
+CsSlider *PanelView::slider(std::function<int()> t, const juce::String &label, float x, float y, int colour, float len,
+                            const juce::String &top, const juce::String &bottom)
+{
+    auto *s = new CsSlider(shell, std::move(t), label, colour, len);
+    owned.emplace_back(s); addAndMakeVisible(s); sliders.push_back(s); controls.push_back(s);
+    s->setBounds((int)std::lround(x - 30), (int)std::lround(y - CsSlider::TOP), 60, (int)(CsSlider::TOP + len + 14));
+    const dd_param_t *d = dd_param_info(s->index());
+    juce::String tp = top.isNotEmpty() ? top : juce::String(d->top ? d->top : "");
+    juce::String bt = bottom.isNotEmpty() ? bottom : juce::String(d->bottom ? d->bottom : "");
+    float sz = len < 120 ? 14.0f : 15.0f;
+    text(x, y - 52.0f, tp, sz);
+    text(x, y + len + 16.0f, bt, sz);
+    text(x, y + len + (len < 120 ? 31.0f : 34.0f), label, sz + 1.5f);
+    return s;
+}
+
+CsSwitch *PanelView::sw(std::function<int()> t, float x, float y, const juce::String &label)
+{
+    auto *s = new CsSwitch(shell, std::move(t), label);
+    owned.emplace_back(s); addAndMakeVisible(s); switches.push_back(s); controls.push_back(s);
+    s->setBounds((int)std::lround(x - 15), (int)std::lround(y - 26), 30, 52);
+    return s;
+}
+
+void PanelView::build()
+{
+    auto G = [](int p) { return [p] { return p; }; };
+    auto L = [](int l, int p) { return [l, p] { return LP(l, p); }; };
+    using namespace dd_art;
+
+    /* ====================================================== the two layers ============ */
+    frames.push_back({ { 96, 22, 2208, 592 }, 12.0f });
+    lines.push_back({ { 96, 318, 2304, 318 }, 1.6f });
+    const float colW = 78.0f, gapW = 34.0f;
+    float secX[5];
+    for (int l = 0; l < 2; l++) {
+        float y0 = 22.0f + (float)l * 296.0f;
+        float trackY = y0 + 76.0f;
+        float x = 150.0f;
+        auto col = [&](float w = -1.0f) { if (w < 0) w = colW; float c = x + w * 0.5f; x += w; return c; };
+        text(122, y0 + 148, l ? "II" : "I", 34.0f, 1);
+        /* VCO */
+        secX[0] = x;
+        slider(L(l, LP_PWM_SPEED), "SPEED", col(), trackY, CAP_WHITE, ROW_LEN);
+        slider(L(l, LP_PWM), "PWM", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(L(l, LP_PW), "PW", col(), trackY, CAP_GREEN, ROW_LEN);
+        {
+            float c = col(66.0f);
+            sw(L(l, LP_SQUARE), c, trackY + 82, "SQUARE");
+            text(c, trackY + 16, "ON", 12.5f);
+            texts.push_back({ { c, trackY + 140 }, "~pulse", 14.0f, 1, 0 });
+        }
+        {
+            float c = col(66.0f);
+            sw(L(l, LP_SAW), c, trackY + 82, "SAW");
+            text(c, trackY + 16, "ON", 12.5f);
+            texts.push_back({ { c, trackY + 140 }, "~sawup", 14.0f, 1, 0 });
+        }
+        slider(L(l, LP_NOISE), "NOISE", col(), trackY, CAP_GREY, ROW_LEN);
+        x += gapW; secX[1] = x;
+        /* VCF */
+        slider(L(l, LP_HPF), "HPF", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(L(l, LP_RESH), "RESH", col(), trackY, CAP_RED, ROW_LEN);
+        slider(L(l, LP_LPF), "LPF", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(L(l, LP_RESL), "RESL", col(), trackY, CAP_RED, ROW_LEN);
+        slider(L(l, LP_IL), "IL", col(), trackY, CAP_BLACK, ROW_LEN);
+        slider(L(l, LP_AL), "AL", col(), trackY, CAP_BLACK, ROW_LEN);
+        slider(L(l, LP_FA), "A", col(), trackY, CAP_BLACK, ROW_LEN);
+        auto *fd = slider(L(l, LP_FD), "D", col(), trackY, CAP_BLACK, ROW_LEN);
+        if (l == 1) fd->bare = true;                    /* (lost on some stage) */
+        slider(L(l, LP_FR), "R", col(), trackY, CAP_YELLOW, ROW_LEN);
+        x += gapW; secX[2] = x;
+        /* VCA */
+        slider(L(l, LP_VCF_LEVEL), "VCF LEVEL", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(L(l, LP_SINE), "~sine", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(L(l, LP_A), "A", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(L(l, LP_D), "D", col(), trackY, CAP_BLACK, ROW_LEN);
+        slider(L(l, LP_S), "S", col(), trackY, CAP_BLACK, ROW_LEN);
+        slider(L(l, LP_R), "R", col(), trackY, CAP_YELLOW, ROW_LEN);
+        slider(L(l, LP_LEVEL), "LEVEL", col(), trackY, CAP_GREY, ROW_LEN);
+        x += gapW; secX[3] = x;
+        /* TOUCH RESPONSE: INITIAL, AFTER */
+        float ti = x;
+        slider(L(l, LP_IBRIL), "BRILLIANCE", col(), trackY, CAP_GREEN, ROW_LEN, " ");
+        slider(L(l, LP_ILEVEL), "LEVEL", col(), trackY, CAP_GREY, ROW_LEN, " ");
+        float ta = x;
+        slider(L(l, LP_ABRIL), "BRILLIANCE", col(), trackY, CAP_GREEN, ROW_LEN, " ");
+        slider(L(l, LP_ALEVEL), "LEVEL", col(), trackY, CAP_GREY, ROW_LEN, " ");
+        secX[4] = x;
+        brackets.push_back({ ti + 10, ti + 2 * colW - 10, y0 + 26, "INITIAL", false });
+        brackets.push_back({ ta + 10, ta + 2 * colW - 10, y0 + 26, "AFTER", false });
+    }
+    /* the sections: lines between them, their names on the line between the rows */
+    for (int k = 1; k < 4; k++) lines.push_back({ { secX[k] - gapW * 0.5f, 22, secX[k] - gapW * 0.5f, 614 }, 1.2f });
+    const char *secN[4] = { "VCO", "VCF", "VCA", "TOUCH RESPONSE" };
+    for (int k = 0; k < 4; k++) texts.push_back({ { (secX[k] + (k < 3 ? secX[k + 1] - gapW : secX[4])) * 0.5f, 318 }, juce::String("#") + secN[k], 15.0f, 1, 0 });
+
+    /* ====================================================== the master row ============ */
+    frames.push_back({ { 96, 636, 1846, 352 }, 12.0f });
+    {
+        float y0 = 636.0f, trackY = y0 + 104.0f;
+        float x = 126.0f;
+        const float cw = 60.0f, gw = 22.0f;
+        auto col = [&](float w = -1.0f) { if (w < 0) w = cw; float c = x + w * 0.5f; x += w; return c; };
+        auto group = [&](float a, float b, const juce::String &s) { brackets.push_back({ a + 6, b - 6, y0 + 24, s, false }); };
+        float a = x;
+        slider(G(P_COARSE), "COARSE", col(), trackY, CAP_BLACK, ROW_LEN, "-", "+");
+        slider(G(P_FINE), "FINE", col(), trackY, CAP_BLACK, ROW_LEN, "-", "+");
+        group(a, x, "PITCH");
+        x += 6;
+        slider(G(P_DETUNE), "DETUNE CH II", col(70), trackY, CAP_WHITE, ROW_LEN, "-", "+");
+        x += gw; a = x;
+        auto *f1 = slider(G(P_FEET1), "I", col(74), trackY, CAP_WHITE, ROW_LEN, " ", " ");
+        auto *f2 = slider(G(P_FEET2), "II", col(74), trackY, CAP_WHITE, ROW_LEN, " ", " ");
+        group(a, x, "FEET");
+        detents.push_back({ f1, { "16'", "8'", "5 1/3'", "4'", "2 2/3'", "2'" } });
+        detents.push_back({ f2, {} });
+        x += gw; a = x;
+        auto *fn = slider(G(P_LFO_WAVE), "FUNCTION", col(84), trackY, CAP_BLACK, ROW_LEN, " ", " ");
+        detents.push_back({ fn, { "~sine", "~saw", "~ramp", "~square", "RND", "EXT" } });
+        slider(G(P_LFO_SPEED), "SPEED", col(), trackY, CAP_WHITE, ROW_LEN);
+        slider(G(P_LFO_VCO), "VCO", col(), trackY, CAP_WHITE, ROW_LEN);
+        slider(G(P_LFO_VCF), "VCF", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(G(P_LFO_VCA), "VCA", col(), trackY, CAP_GREY, ROW_LEN);
+        group(a, x, "SUB OSCILLATOR");
+        x += gw; a = x;
+        slider(G(P_MIX), "MIX", col(), trackY, CAP_BLACK, ROW_LEN);
+        slider(G(P_BRIL), "BRIL.", col(), trackY, CAP_GREEN, ROW_LEN, "-", "+");
+        slider(G(P_RESO), "RESO.", col(), trackY, CAP_RED, ROW_LEN);
+        x += gw; a = x;
+        float tpb = x;
+        slider(G(P_TR_PBEND), "P.BEND", col(), trackY, CAP_WHITE, ROW_LEN);
+        float tso = x;
+        slider(G(P_TR_SPEED), "SPEED", col(), trackY, CAP_WHITE, ROW_LEN);
+        slider(G(P_TR_VCO), "VCO", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(G(P_TR_VCF), "VCF", col(), trackY, CAP_GREEN, ROW_LEN);
+        group(a, x, "TOUCH RESPONSE");
+        brackets.push_back({ tpb + 6, tpb + cw - 6, y0 + 330, "INITIAL", true });
+        brackets.push_back({ tso + 6, x - 6, y0 + 330, "SUB OSC AFTER", true });
+        x += gw; a = x;
+        float kb = x;
+        slider(G(P_KB_BLO), "LOW", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(G(P_KB_BHI), "HIGH", col(), trackY, CAP_GREEN, ROW_LEN);
+        float kl = x;
+        slider(G(P_KB_LLO), "LOW", col(), trackY, CAP_GREY, ROW_LEN);
+        auto *kh = slider(G(P_KB_LHI), "HIGH", col(), trackY, CAP_GREY, ROW_LEN);
+        kh->bare = true;
+        group(a, x, "KEYBOARD CONTROL");
+        texts.push_back({ { kb + cw, y0 + 52 }, "BRILLIANCE", 12.5f, 1, 0 });
+        texts.push_back({ { kl + cw, y0 + 52 }, "LEVEL", 12.5f, 1, 0 });
+        x += gw;
+        float pc = col(70);
+        slider(G(P_PORTA), "PORT/GLISS", pc, trackY, CAP_WHITE, ROW_LEN);
+        {
+            auto *s = sw(G(P_GLISS), x + 20, trackY + ROW_LEN - 20, "P/G");
+            (void)s;
+            text(x + 20, trackY + ROW_LEN - 60, "P", 13.0f); text(x + 20, trackY + ROW_LEN + 20, "G", 13.0f);
+            x += 44;
+        }
+        x += 10;
+        float sc = col(70);
+        slider(G(P_SUSTAIN), "SUSTAIN", sc, trackY, CAP_YELLOW, ROW_LEN);
+        {
+            sw(G(P_PLAYBACK), x + 20, trackY + ROW_LEN - 20, "I/II");
+            text(x + 20, trackY + ROW_LEN - 60, "I", 13.0f); text(x + 20, trackY + ROW_LEN + 20, "II", 13.0f);
+            x += 44;
+        }
+    }
+
+    /* ============================================ the tone selector, VOLUME, the name ===== */
+    text(2056, 652, "TONE SELECTOR", 14.0f);
+    addAndMakeVisible(oled);
+    oled.setBounds(1960, 668, 192, 96);
+    {
+        const char *names[6] = { "SHIFT", "PANEL", "UP", "DOWN", "ENTER", "CANCEL" };
+        for (int k = 0; k < 6; k++) {
+            auto *b = new RoundButton(names[k]);
+            owned.emplace_back(b); addAndMakeVisible(b);
+            float cx = k < 2 ? 1976.0f + (float)k * 40.0f : 2056.0f + (float)(k - 2) * 32.0f;
+            cx = 1972.0f + (float)k * 34.0f;
+            b->setBounds((int)cx - 15, 802, 30, 30);
+            text(cx, 790, names[k], 10.5f);
+            switch (k) {
+            case 0: b->onPress = [this] { shell.startWrite(&oled); }; break;                   /* SHIFT: WRITE */
+            case 1: b->onPress = [this] { shell.proc.setCurrentProgram(0); shell.say("PANEL: INIT"); }; break;
+            case 2: b->onPress = [this] { shell.stepPatch(1); }; break;
+            case 3: b->onPress = [this] { shell.stepPatch(-1); }; break;
+            case 4: b->onPress = [this] { shell.choosePatch(&oled); }; break;
+            case 5: b->onPress = [this] { shell.settingsMenu(&oled); }; break;
+            }
+        }
+    }
+    {
+        auto *k = new VolumeKnob(shell, G(P_VOLUME), 84.0f);
+        owned.emplace_back(k); addAndMakeVisible(k); controls.push_back(k);
+        k->setBounds(2240 - 56, 716 - 56, 112, 112);
+        text(2240, 652, "VOLUME", 14.0f);
+    }
+    text(2252, 806, "PHONES", 13.0f);
+    text(2252, 968, "POWER", 13.0f);
+
+    /* ====================================================== the expander ============== */
+    frames.push_back({ { 96, EXP_Y + 12, 2208, 212 }, 10.0f });
+    {
+        float trackY = EXP_Y + 98.0f, x = 130.0f;
+        const float cw = 64.0f, gw = 40.0f;
+        auto col = [&](float w = -1.0f) { if (w < 0) w = cw; float c = x + w * 0.5f; x += w; return c; };
+        auto group = [&](float a, float b, const juce::String &s) { brackets.push_back({ a + 6, b - 6, EXP_Y + 26, s, false }); };
+        float a = x;
+        slider(G(P_RING), "DEPTH", col(), trackY, CAP_RED, EXP_LEN);
+        slider(G(P_RING_SPEED), "SPEED", col(), trackY, CAP_WHITE, EXP_LEN);
+        slider(G(P_RING_ATK), "ATTACK", col(), trackY, CAP_BLACK, EXP_LEN);
+        slider(G(P_RING_DEC), "DECAY", col(), trackY, CAP_BLACK, EXP_LEN);
+        group(a, x, "RING MODULATOR");
+        x += gw; a = x;
+        { float c = col(54); sw(G(P_CHORUS), c, trackY + 50, "CHORUS"); text(c, trackY + 6, "ON", 12.0f); }
+        slider(G(P_CH_SPEED), "SPEED", col(), trackY, CAP_WHITE, EXP_LEN);
+        slider(G(P_CH_DEPTH), "DEPTH", col(), trackY, CAP_GREY, EXP_LEN);
+        group(a, x, "CHORUS");
+        x += gw; a = x;
+        { float c = col(54); sw(G(P_TREM), c, trackY + 50, "TREMOLO"); text(c, trackY + 6, "ON", 12.0f); }
+        slider(G(P_TREM_SPEED), "SPEED", col(), trackY, CAP_WHITE, EXP_LEN);
+        slider(G(P_TREM_DEPTH), "DEPTH", col(), trackY, CAP_GREY, EXP_LEN);
+        group(a, x, "TREMOLO");
+        x += gw; a = x;
+        { float c = col(54); sw(G(P_SPACE), c, trackY + 50, "SPACE"); text(c, trackY + 6, "ON", 12.0f); }
+        slider(G(P_SP_PRE), "PRE-DELAY", col(70), trackY, CAP_BLACK, EXP_LEN);
+        slider(G(P_SP_SIZE), "SIZE", col(), trackY, CAP_WHITE, EXP_LEN);
+        slider(G(P_SP_DECAY), "DECAY", col(), trackY, CAP_YELLOW, EXP_LEN);
+        slider(G(P_SP_DAMP), "DAMPING", col(), trackY, CAP_GREEN, EXP_LEN);
+        slider(G(P_SP_MIX), "MIX", col(), trackY, CAP_RED, EXP_LEN);
+        group(a, x, "SPACE 224");
+        x += gw; a = x;
+        auto *ts = slider(G(P_TOUCH), "SOURCE", col(96), trackY, CAP_BLACK, EXP_LEN, " ", " ");
+        detents.push_back({ ts, { "CHAN", "LAST", "SWELL", "MPE" } });
+        slider(G(P_SWELL_TIME), "SWELL", col(), trackY, CAP_WHITE, EXP_LEN);
+        slider(G(P_SWELL_DEPTH), "DEPTH", col(), trackY, CAP_GREEN, EXP_LEN);
+        group(a, x, "PRESSURE");
+        x += gw; a = x;
+        slider(G(P_RIBBON), "RIBBON", col(), trackY, CAP_WHITE, EXP_LEN, "UP", "DOWN");
+        slider(G(P_TUNE), "TUNE", col(), trackY, CAP_BLACK, EXP_LEN, "+", "-");
+        group(a, x, "PERFORMANCE");
+        /* the view: a button with its lamp */
+        auto *b = new RoundButton("STUDIO");
+        owned.emplace_back(b); addAndMakeVisible(b);
+        b->setBounds(2200 - 22, (int)EXP_Y + 108, 44, 44);
+        b->onPress = [this] { shell.setView(1); };
+        text(2200, EXP_Y + 92, "STUDIO VIEW", 13.0f);
+        text(2200, EXP_Y + 176, "EDIT ON SCREEN", 11.0f);
+    }
+}
+
+/* ------------------------------------------------------------------------------------ face --- */
+static juce::Image mainCoat(float s, const std::atomic<bool> *abort)
+{
+    std::vector<juce::Rectangle<float>> wear = { { 1950, 640, 340, 200 }, { 150, 470, 600, 120 }, { 900, 760, 700, 120 } };
+    std::vector<dd_art::Print> prints = { { { 2120, 760 }, 9.0f, 0.4f, 11 }, { { 1890, 700 }, 8.5f, -0.3f, 12 }, { { 620, 600 }, 8.0f, 1.2f, 13 },
+                                           { { 1320, 300 }, 8.0f, 0.1f, 14 }, { { 2260, 900 }, 9.5f, 0.8f, 15 } };
+    auto L = dd_art::LAMP; L.lx -= CHEEK; L.vx -= CHEEK;
+    return dd_art::paint((int)(Shell::W - 2 * CHEEK), (int)MAIN_H, s, C_COAT, 0x9a0u, L, wear, prints, abort, 0.8f);
+}
+static juce::Image expCoat(float s, const std::atomic<bool> *abort)
+{
+    std::vector<juce::Rectangle<float>> wear = { { 2050, 60, 200, 120 }, { 1400, 120, 400, 80 } };
+    std::vector<dd_art::Print> prints = { { { 2150, 170 }, 9.0f, 0.2f, 21 }, { { 300, 40 }, 8.5f, -0.8f, 22 } };
+    auto L = dd_art::LAMP; L.lx -= CHEEK; L.vx -= CHEEK; L.ly -= EXP_Y; L.vy -= EXP_Y;
+    return dd_art::paint((int)(Shell::W - 2 * CHEEK), (int)(Shell::H - EXP_Y), s, C_EXP, 0x8e1u, L, wear, prints, abort, 0.8f);
+}
+static void makeImages(float s, const std::atomic<bool> *abort, juce::Image out[6])
+{
+    out[0] = mainCoat(s, abort);
+    if (abort && abort->load()) return;
+    out[1] = expCoat(s, abort);
+    out[2] = dd_art::wood((int)CHEEK, (int)MAIN_H, s, 0x3a1u, 0, 0, abort);
+    out[3] = dd_art::wood((int)CHEEK, (int)MAIN_H, s, 0x3b7u, Shell::W - CHEEK, 0, abort);
+    out[4] = dd_art::wood((int)CHEEK, (int)(Shell::H - EXP_Y), s, 0x3c3u, 0, EXP_Y, abort);
+    out[5] = dd_art::wood((int)CHEEK, (int)(Shell::H - EXP_Y), s, 0x3d9u, Shell::W - CHEEK, EXP_Y, abort);
+}
+static void keepImages(juce::Image in[6], float s)
+{
+    delete coatImg; delete expImg;
+    coatImg = new juce::Image(in[0]); expImg = new juce::Image(in[1]);
+    for (int k = 0; k < 4; k++) { delete woodImg[k]; woodImg[k] = new juce::Image(in[2 + k]); }
+    coatScale = s;
+}
+
+void PanelView::composeFace(float s)
+{
+    faceScale = s;
+    face = juce::Image(juce::Image::ARGB, (int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s), true);
+    juce::Graphics fg(face);
+    fg.addTransform(juce::AffineTransform::scale(s));
+    paintFace(fg);
+}
+
+void PanelView::renderFaceNow(float s)
+{
+    if (coatImg == nullptr || coatScale < s - 0.01f) { juce::Image im[6]; makeImages(s, nullptr, im); keepImages(im, s); }
+    composeFace(s);
+}
+
+void PanelView::startUpgrade(float s)
+{
+    if (upgrader.joinable()) upgrader.join();
+    upgrading = true;
+    juce::Component::SafePointer<PanelView> self(this);
+    upgrader = std::thread([this, self, s] {
+        auto *im = new juce::Image[6];
+        makeImages(s, &abortUpgrade, im);
+        if (abortUpgrade.load() || !im[5].isValid()) { delete[] im; return; }
+        juce::MessageManager::callAsync([self, im, s] {
+            if (self != nullptr) {
+                if (s > coatScale) keepImages(im, s);
+                self->composeFace(coatScale);
+                self->upgrading = false;
+                self->repaint();
+            }
+            delete[] im;
+        });
+    });
+}
+
+void PanelView::paintFace(juce::Graphics &g)
+{
+    auto &F = Fonts::get();
+    g.fillAll(Colour(0xff060607));
+    g.drawImage(*coatImg, juce::Rectangle<float>(CHEEK, 0, Shell::W - 2 * CHEEK, MAIN_H), juce::RectanglePlacement::stretchToFit);
+    g.drawImage(*expImg, juce::Rectangle<float>(CHEEK, EXP_Y, Shell::W - 2 * CHEEK, Shell::H - EXP_Y), juce::RectanglePlacement::stretchToFit);
+    /* the gap between the two units, their edges */
+    g.setColour(Colour(0xff020203)); g.fillRect(0.0f, MAIN_H, (float)Shell::W, EXP_Y - MAIN_H);
+    g.setColour(Colour(0x30ffffff)); g.drawLine(CHEEK, 1.0f, Shell::W - CHEEK, 1.0f, 1.2f);
+    g.drawLine(CHEEK, EXP_Y + 1.0f, Shell::W - CHEEK, EXP_Y + 1.0f, 1.0f);
+    g.setColour(Colour(0xa0000000)); g.drawLine(CHEEK, MAIN_H - 1.0f, Shell::W - CHEEK, MAIN_H - 1.0f, 2.0f);
+    /* the cheeks, a little higher than the panel: their shadow on it */
+    g.drawImage(*woodImg[0], juce::Rectangle<float>(0, 0, CHEEK, MAIN_H), juce::RectanglePlacement::stretchToFit);
+    g.drawImage(*woodImg[1], juce::Rectangle<float>(Shell::W - CHEEK, 0, CHEEK, MAIN_H), juce::RectanglePlacement::stretchToFit);
+    g.drawImage(*woodImg[2], juce::Rectangle<float>(0, EXP_Y, CHEEK, Shell::H - EXP_Y), juce::RectanglePlacement::stretchToFit);
+    g.drawImage(*woodImg[3], juce::Rectangle<float>(Shell::W - CHEEK, EXP_Y, CHEEK, Shell::H - EXP_Y), juce::RectanglePlacement::stretchToFit);
+    for (int k = 0; k < 2; k++) {
+        float y0 = k ? EXP_Y : 0.0f, h = k ? Shell::H - EXP_Y : MAIN_H;
+        juce::ColourGradient sl(Colour(0x90000000), CHEEK, 0, Colour(0x00000000), CHEEK + 22, 0, false);
+        g.setGradientFill(sl); g.fillRect(CHEEK, y0, 22.0f, h);
+        juce::ColourGradient sr(Colour(0x50000000), Shell::W - CHEEK, 0, Colour(0x00000000), Shell::W - CHEEK - 14, 0, false);
+        g.setGradientFill(sr); g.fillRect(Shell::W - CHEEK - 14, y0, 14.0f, h);
+        g.setColour(Colour(0x60000000)); g.drawLine(CHEEK, y0, CHEEK, y0 + h, 1.5f); g.drawLine(Shell::W - CHEEK, y0, Shell::W - CHEEK, y0 + h, 1.5f);
+    }
+    /* screws: the panel's, black */
+    for (auto p : { juce::Point<float>(86, 300), juce::Point<float>(86, 640), juce::Point<float>(2314, 300), juce::Point<float>(2314, 640),
+                    juce::Point<float>(1185, 625), juce::Point<float>(86, EXP_Y + 118), juce::Point<float>(2314, EXP_Y + 118) })
+        dd_art::screw(g, p, 6.5f, (juce::uint32)(p.x * 7 + p.y));
+
+    /* the print: frames, lines, brackets, names, scales - white, each a hair off its place */
+    g.setColour(C_PRINT.withAlpha(0.88f));
+    for (auto &f : frames) g.drawRoundedRectangle(f.r, f.corner, 1.6f);
+    for (auto &l : lines) {
+        if (l.l.getStartY() != l.l.getEndY()) { g.drawLine(l.l, l.w); continue; }
+        /* (a horizontal line: broken where a section's name sits on it) */
+        std::vector<std::pair<float, float>> gaps;
+        for (auto &t : texts)
+            if (t.s.startsWith("#") && std::abs(t.at.y - l.l.getStartY()) < 1.0f) {
+                float w = juce::GlyphArrangement::getStringWidth(F.heading(t.size), t.s.substring(1)) + 24.0f;
+                gaps.push_back({ t.at.x - w * 0.5f, t.at.x + w * 0.5f });
+            }
+        std::sort(gaps.begin(), gaps.end());
+        float x = l.l.getStartX();
+        for (auto &gp : gaps) { if (gp.first > x) g.drawLine(x, l.l.getStartY(), gp.first, l.l.getStartY(), l.w); x = std::max(x, gp.second); }
+        if (x < l.l.getEndX()) g.drawLine(x, l.l.getStartY(), l.l.getEndX(), l.l.getStartY(), l.w);
+    }
+    auto drawText = [&](const juce::String &s, juce::Rectangle<float> r, juce::Justification j, float size, float alpha) {
+        juce::uint32 h = hashOf(s, (int)r.getX(), (int)r.getY());
+        auto hj = [h](int sh) { return ((float)((h >> sh) & 255) / 255.0f) * 2.0f - 1.0f; };
+        juce::Graphics::ScopedSaveState ss(g);
+        g.addTransform(juce::AffineTransform::translation(hj(11) * 0.25f, hj(19) * 0.2f));
+        g.setFont(size >= 15.0f ? F.heading(size) : F.label(size));
+        g.setColour(Colour(0x60000000)); g.drawText(s, r.translated(-0.4f, 0.8f), j);
+        g.setColour(C_PRINT.withAlpha(alpha * (0.86f + 0.12f * (float)((h >> 9) & 255) / 255.0f)));
+        g.drawText(s, r, j);
+    };
+    for (auto &t : texts) {
+        if (t.s.trim().isEmpty()) continue;
+        if (t.s.startsWith("~")) {
+            juce::Rectangle<float> r(t.at.x - 10, t.at.y - 6, 20, 12);
+            g.setColour(Colour(0x60000000)); wavePath(g, t.s, r.translated(-0.4f, 0.8f), 1.6f);
+            g.setColour(C_PRINT.withAlpha(0.9f)); wavePath(g, t.s, r, 1.6f);
+            continue;
+        }
+        if (t.s.startsWith("#")) {
+            /* a section's name on a line: the line broken for it */
+            juce::String s = t.s.substring(1);
+            drawText(s, { t.at.x - 160, t.at.y - 9, 320, 18 }, juce::Justification::centred, t.size, 0.95f);
+            continue;
+        }
+        auto just = t.just == 1 ? juce::Justification::centred : t.just == 2 ? juce::Justification::centredRight : juce::Justification::centredLeft;
+        juce::Rectangle<float> r = t.just == 1 ? juce::Rectangle<float>(t.at.x - 90, t.at.y - 10, 180, 20)
+                                 : t.just == 2 ? juce::Rectangle<float>(t.at.x - 180, t.at.y - 10, 180, 20) : juce::Rectangle<float>(t.at.x, t.at.y - 10, 180, 20);
+        drawText(t.s, r, just, t.size, 0.92f);
+    }
+    for (auto &b : brackets) {
+        float w = juce::GlyphArrangement::getStringWidth(F.label(13.0f), b.s);
+        float cx = (b.x0 + b.x1) * 0.5f, tick = b.down ? -7.0f : 7.0f;
+        g.setColour(C_PRINT.withAlpha(0.8f));
+        g.drawLine(b.x0, b.y, cx - w * 0.5f - 6, b.y, 1.2f); g.drawLine(cx + w * 0.5f + 6, b.y, b.x1, b.y, 1.2f);
+        g.drawLine(b.x0, b.y, b.x0, b.y + tick, 1.2f); g.drawLine(b.x1, b.y, b.x1, b.y + tick, 1.2f);
+        drawText(b.s, { cx - 120, b.y - 9, 240, 18 }, juce::Justification::centred, 13.0f, 0.92f);
+    }
+    /* it has been played, carried, set up on stages: a corner knocked (the paint gone), a few scratches - one long one
+       where a cable or a case caught it, hairlines near the hands' places - a knock in a cheek, the print worn where
+       thumbs rest */
+    dd_art::chip(g, { CHEEK, MAIN_H - 46, 58, 46 }, 2, 0xC41Bu);
+    dd_art::chip(g, { Shell::W - CHEEK - 34, EXP_Y, 34, 26 }, 1, 0xC42Bu);
+    dd_art::chip(g, { Shell::W - CHEEK - 22, 0, 22, 18 }, 1, 0xC43Bu);
+    dd_art::scratch(g, { 262, 975 }, -0.21f, 230.0f, 0.6f, 0.85f, 0x5C01u);
+    dd_art::scratch(g, { 1468, 30 }, 0.28f, 74.0f, -0.4f, 0.55f, 0x5C02u);
+    dd_art::scratch(g, { 2140, 790 }, 2.6f, 36.0f, 0.3f, 0.4f, 0x5C03u);
+    dd_art::scratch(g, { 2165, 802 }, 2.75f, 22.0f, 0.2f, 0.3f, 0x5C04u);
+    dd_art::scratch(g, { 1206, 560 }, 1.35f, 48.0f, 0.5f, 0.45f, 0x5C05u);
+    dd_art::scratch(g, { 690, EXP_Y + 200 }, -0.05f, 120.0f, 0.2f, 0.5f, 0x5C06u);
+    dd_art::dent(g, { Shell::W - CHEEK * 0.45f, MAIN_H - 120 }, 9.0f, 0xDE1u);
+    dd_art::dent(g, { CHEEK * 0.4f, 40 }, 6.0f, 0xDE2u);
+    {
+        /* the print rubbed thin where thumbs rest: specks of the coat over a few names */
+        juce::Random rr(0x7AB);
+        for (auto c : { juce::Point<float>(189, 258), juce::Point<float>(555, 258), juce::Point<float>(1168, 554), juce::Point<float>(1352, 920) })
+            for (int k = 0; k < 26; k++) {
+                float x = c.x + (rr.nextFloat() - 0.5f) * 56.0f, y = c.y + (rr.nextFloat() - 0.5f) * 14.0f, s2 = 0.6f + rr.nextFloat() * 1.6f;
+                g.setColour(C_COAT.withAlpha(0.55f + 0.4f * rr.nextFloat())); g.fillEllipse(x, y, s2, s2 * 0.7f);
+            }
+    }
+    /* the slots, their scales; the detents' names */
+    for (auto *s : sliders) {
+        auto t = s->track().translated((float)s->getX(), (float)s->getY());
+        dd_art::slot(g, t.expanded(1.0f, 5.0f));
+        const dd_param_t *d = dd_param_info(s->index());
+        g.setColour(C_PRINT.withAlpha(0.7f));
+        if (d->kind == PK_CHOICE) {
+            int n = d->count;
+            for (int i = 0; i < n; i++) {
+                float y = t.getBottom() - t.getHeight() * (float)i / (float)(n - 1);
+                g.drawLine(t.getX() - 14.0f, y, t.getX() - 5.0f, y, 1.0f);
+                g.drawLine(t.getRight() + 5.0f, y, t.getRight() + 9.0f, y, 1.0f);
+            }
+        } else {
+            for (int i = 0; i <= 10; i++) {
+                float y = t.getBottom() - t.getHeight() * (float)i / 10.0f;
+                bool major = i == 0 || i == 10 || i == 5;
+                g.drawLine(t.getX() - (major ? 17.0f : 12.0f), y, t.getX() - 5.0f, y, major ? 1.1f : 0.8f);
+            }
+        }
+    }
+    for (auto &dt : detents) {
+        auto t = dt.s->track().translated((float)dt.s->getX(), (float)dt.s->getY());
+        int n = (int)dt.names.size();
+        const dd_param_t *d = dd_param_info(dt.s->index());
+        for (int i = 0; i < n; i++) {
+            /* (top_min: the first at the top) */
+            int k = d->top_min ? i : n - 1 - i;
+            float y = t.getY() + t.getHeight() * (float)i / (float)(n - 1);
+            auto &nm = dt.names[(size_t)k];
+            if (nm.startsWith("~")) {
+                juce::Rectangle<float> r(t.getRight() + 13, y - 5, 18, 10);
+                g.setColour(C_PRINT.withAlpha(0.9f)); wavePath(g, nm, r, 1.4f);
+            } else drawText(nm, { t.getRight() + 12, y - 8, 70, 16 }, juce::Justification::centredLeft, 11.5f, 0.9f);
+        }
+    }
+    /* the switches' frames are their own; the OLED's window */
+    {
+        auto ob = oled.getBounds().toFloat();
+        auto bez = ob.expanded(8.0f, 8.0f);
+        dd_art::recess(g, bez, 4.0f, 4.0f);
+        g.setColour(Colour(0xff050506)); g.fillRoundedRectangle(bez, 4.0f);
+        g.setColour(Colour(0x22ffffff)); g.drawRoundedRectangle(bez.reduced(0.8f), 3.5f, 0.7f);
+    }
+    /* VOLUME: the knob's body (its line is the control's), a scale round it */
+    for (auto *c : controls)
+        if (auto *k = dynamic_cast<VolumeKnob *>(c)) {
+            auto b = k->getBounds().toFloat();
+            float d = k->diameter, cx = b.getCentreX(), cy = b.getCentreY(), size = d + 30.0f;
+            for (int i = 0; i <= 10; i++) {
+                float a = -0.75f * PI + 1.5f * PI * (float)i / 10.0f, R = d * 0.5f + 10.0f;
+                bool major = i == 0 || i == 5 || i == 10;
+                g.setColour(C_PRINT.withAlpha(major ? 0.85f : 0.5f));
+                float r1 = R + (major ? 7.0f : 4.0f);
+                g.drawLine(cx + std::sin(a) * R, cy - std::cos(a) * R, cx + std::sin(a) * r1, cy - std::cos(a) * r1, major ? 1.4f : 1.0f);
+            }
+            g.drawImage(dd_art::knob(d, 0xD0D0u, faceScale), juce::Rectangle<float>(cx - size * 0.5f, cy - size * 0.5f, size, size), juce::RectanglePlacement::stretchToFit);
+        }
+    dd_art::jack(g, { 2252, 836 }, 20.0f);
+    dd_art::powerButton(g, { 2224, 896, 56, 56 });
+    dd_art::led(g, { 2252, 884 }, 3.0f, Colour(0xffff3b20), 1.0f);
+    /* the name */
+    {
+        g.setFont(F.logo(46.0f));
+        juce::Rectangle<float> r(1958, 852, 260, 50);
+        g.setColour(Colour(0x70000000)); g.drawText("DR34MLESS MK2", r.translated(-0.6f, 1.2f), juce::Justification::centredLeft);
+        g.setColour(C_PRINT); g.drawText("DR34MLESS MK2", r, juce::Justification::centredLeft);
+        drawText("8-VOICE DUAL-LAYER SYNTHESIZER", { 1960, 900, 260, 18 }, juce::Justification::centredLeft, 14.0f, 0.92f);
+        drawText("BY SWTDR34MZ", { 1960, 920, 260, 18 }, juce::Justification::centredLeft, 14.0f, 0.92f);
+    }
+    /* the expander's name */
+    {
+        g.setFont(F.logo(30.0f));
+        juce::Rectangle<float> r(1968, EXP_Y + 30, 300, 34);
+        g.setColour(C_PRINT.withAlpha(0.95f)); g.drawText("EXPANDER", r.withX(2060), juce::Justification::centred);
+    }
+    if (tag.isValid()) {
+        float th = 15.0f, tw = th * (float)tag.getWidth() / (float)tag.getHeight();
+        g.setOpacity(0.8f);
+        g.drawImage(tag, juce::Rectangle<float>(2200.0f - tw * 0.5f, Shell::H - 40.0f, tw, th), juce::RectanglePlacement::centred);
+        g.setOpacity(1.0f);
+    }
+}
+
+void PanelView::paint(juce::Graphics &g)
+{
+    float phys = g.getInternalContext().getPhysicalPixelScaleFactor();
+    float need = juce::jlimit(1.0f, 3.0f, std::ceil(phys * 2.0f) / 2.0f);
+    if (!face.isValid()) {
+        float s0 = juce::jmin(need, 1.5f);
+        if (coatImg == nullptr || coatScale < s0 - 0.01f) { juce::Image im[6]; makeImages(s0, nullptr, im); keepImages(im, s0); }
+        composeFace(coatScale);
+    }
+    if (need > faceScale + 0.01f && !upgrading) {
+        if (coatScale >= need - 0.01f) composeFace(coatScale);
+        else startUpgrade(need);
+    }
+    g.drawImage(face, juce::Rectangle<float>(0, 0, (float)Shell::W, (float)Shell::H), juce::RectanglePlacement::stretchToFit);
+}
+
+void PanelView::tick()
+{
+    for (auto *c : controls) if (c->changed()) c->repaint();
+    if (oled.refresh()) oled.repaint();
+}
