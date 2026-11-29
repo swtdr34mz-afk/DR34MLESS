@@ -36,7 +36,7 @@ static const char *const KBW[] = { "1 OCT", "2 OCT", "3 OCT", "4 OCT", "5 OCT", 
 #define W(n, d) { n, PK_SWITCH, 2, 0, d, OFFON, 0, 0 }
 
 const dd_param_t DD_LAYER_PARAMS[LP_COUNT] = {
-    [LP_PWM_SPEED] = S("PWM SPEED", 0.35f, "SLOW", "FAST"),
+    [LP_PWM_SPEED] = S("PWM SPEED", 0.47f, "SLOW", "FAST"),
     [LP_PWM] = S("PWM", 0.0f, "0", "10"),
     [LP_PW] = S("PW", 0.0f, "50%", "90%"),
     [LP_SQUARE] = W("SQUARE", 0),

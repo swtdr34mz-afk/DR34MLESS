@@ -22,7 +22,7 @@ def q(qv):             return max(0.0, min(1.0, math.sqrt(max(0.0, qv - 0.55) / 
 def il(x):             return x / 5.0                                    # 0 .. -5 (give it as a positive number)
 def al(x):             return x / 5.0
 def pw(pct):           return (pct / 100.0 - 0.5) / 0.4
-def pwm_hz(hz):        return math.log(hz / 0.7) / math.log(100.0)
+def pwm_hz(hz):        return math.log(hz / 0.25) / math.log(280.0)
 def lfo_hz(hz):        return math.log(hz / 0.7) / math.log(25.0 / 0.7)
 def cents_bip2(c):     # DETUNE: +-1 semitone, fine near the middle
     s = c / 100.0

@@ -11,7 +11,7 @@ static inline float dc_attack(float v, float maxs) { return 0.001f * powf(maxs /
 static inline float dc_decay(float v, float maxs) { return 0.005f * powf(maxs / 0.005f, v); }
 static const float DC_ATK_MAX[] = { 1, 2, 5, 10, 20, 50, 100 };
 static const float DC_DR_MAX[] = { 15, 30, 60, 150 };
-static inline float dc_pwm_speed(float v) { return 0.7f * powf(100.0f, v); }               /* 0.7 .. 70 Hz */
+static inline float dc_pwm_speed(float v) { return 0.25f * powf(280.0f, v); }              /* 0.25 .. 70 Hz */
 static inline float dc_pw(float v) { return 0.5f + 0.4f * v; }                             /* 50 .. 90 % */
 static inline float dc_lfo(float v) { return 0.7f * powf(25.0f / 0.7f, v); }               /* 0.7 .. 25 Hz */
 /* the filters (at middle C; they follow the keys): LPF 30 Hz .. open, HPF open .. 12 kHz */
