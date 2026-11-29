@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.4
+
+- Larger print on the panel, easier to read (users found it too small).
+- The window opens as large as fits the screen the first time; after that it keeps the size you left it at.
+- Section zoom: click a section's name (VCO, VCF, VCA, TOUCH RESPONSE, or a group on the master row and the
+  expander) to show it as large as the window allows; the X, ESC or a click beside it goes back.
+
 ## 0.1.3
 
 - Fixed: loud bursts through SPACE (reported with TIMPANI and CLARINET, Cubase on Windows). Now and then the

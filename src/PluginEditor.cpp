@@ -112,6 +112,7 @@ void Shell::setView(int v)
     proc.uiView.store(v);
     panel.setVisible(v == 0);
     studio.setVisible(v == 1);
+    if (onView) onView(v);
     repaint();
 }
 
@@ -264,8 +265,21 @@ void Shell::timerCallback()
 DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
 {
     /* the size: the project's (or the last one used), read before the limits (which resize on their own) */
-    const float s = juce::jlimit(0.35f, 1.3f, proc.uiScale.load());
+    float s = proc.uiScale.load();
+    if (s <= 0.0f) {   /* never set: as large as fits the screen (the print reads better than at a fixed small size) */
+        s = 0.6f;
+        if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            s = juce::jmin((float)d->userArea.getWidth() * 0.9f / Shell::W, (float)d->userArea.getHeight() * 0.85f / Shell::H);
+    }
+    s = juce::jlimit(0.35f, 1.3f, s);
     addAndMakeVisible(shell);
+    /* the section zoom: on the panel, not on the studio's screen */
+    shell.onView = [this](int v) {
+        zoom.setPanelSize((float)Shell::W, (float)Shell::H);
+        zoom.setSections(v == 0 ? shell.panel.zoomSections() : std::vector<szoom::Section>());
+        if (getWidth() > 0) zoom.resized();
+    };
+    shell.onView(proc.uiView.load());
     setResizable(true, true);
     getConstrainer()->setFixedAspectRatio((double)Shell::W / Shell::H);
     setResizeLimits((int)(Shell::W * 0.35f), (int)(Shell::H * 0.35f), (int)(Shell::W * 1.3f), (int)(Shell::H * 1.3f));
@@ -273,11 +287,11 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     setSize((int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s));
 }
 
-DdEditor::~DdEditor() { DdProcessor::rememberUi(proc.uiScale.load(), proc.uiView.load()); }
+DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiScale.load(), proc.uiView.load()); }
 
 void DdEditor::resized()
 {
     float s = (float)getWidth() / (float)Shell::W;
-    shell.setTransform(juce::AffineTransform::scale(s));
+    zoom.resized();   /* (the shell's scale, or the zoomed section's) */
     if (ready) proc.uiScale.store(s);
 }
