@@ -16,6 +16,7 @@
 #include "PluginProcessor.h"
 #include <thread>
 #include <atomic>
+#include "SectionZoom.h"
 
 juce::String ddValueText(int i, float v);
 
@@ -155,9 +156,11 @@ public:
     void paint(juce::Graphics &) override;
     void renderFaceNow(float scale);
     void tick();
+    std::vector<szoom::Section> zoomSections() const;   /* (the section zoom: the panel's sections) */
     Oled oled;
     std::vector<Control *> controls;
 private:
+    std::vector<szoom::Section> topSections;          /* (VCO, VCF, VCA, TOUCH RESPONSE: both rows)*/
     Shell &shell;
     std::vector<std::unique_ptr<juce::Component>> owned;
     std::vector<CsSlider *> sliders;
@@ -316,6 +319,7 @@ public:
     int layer() const { return juce::jlimit(0, 2, (int)std::lround(proc.value(P_EDIT_LAYER))); }
     int lp(int p) const { return LP(layer() == EL_II ? 1 : 0, p); }
     void setView(int v);
+    std::function<void(int)> onView;         /* (the editor's: the section zoom only on the panel) */
     int view() const { return proc.uiView.load(); }
     void touched(int index);
     void showHostMenu(int param);
@@ -349,6 +353,7 @@ private:
     DdProcessor &proc;
     juce::SharedResourcePointer<dd_ui::UiResources> resources;
     dd_ui::Shell shell;
+    szoom::Driver zoom{*this, shell, (float)dd_ui::Shell::W, (float)dd_ui::Shell::H, juce::Colour(0xffd23a2a), juce::Colour(0xffeeeeea)};   /* (the section zoom) */
     bool ready = false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DdEditor)
 };

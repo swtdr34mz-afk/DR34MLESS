@@ -16,6 +16,7 @@ using juce::Colour;
 
 namespace {
 constexpr float PI = 3.14159265f;
+constexpr float PRINT = 1.2f;   /* the panel's print, a size up from the original's (users found it too small) */
 const Colour C_PRINT(0xffe8e6e0), C_COAT(0xff2a2b2e), C_EXP(0xff262729);
 constexpr float CHEEK = 70.0f, MAIN_H = 1000.0f, EXP_Y = 1012.0f;
 constexpr float ROW_LEN = 150.0f, EXP_LEN = 76.0f;
@@ -386,6 +387,11 @@ void PanelView::build()
     for (int k = 1; k < 4; k++) lines.push_back({ { secX[k] - gapW * 0.5f, 22, secX[k] - gapW * 0.5f, 614 }, 1.2f });
     const char *secN[4] = { "VCO", "VCF", "VCA", "TOUCH RESPONSE" };
     for (int k = 0; k < 4; k++) texts.push_back({ { (secX[k] + (k < 3 ? secX[k + 1] - gapW : secX[4])) * 0.5f, 318 }, juce::String("#") + secN[k], 15.0f, 1, 0 });
+    for (int k = 0; k < 4; k++) {   /* (the section zoom: a section's name zooms both rows of it) */
+        float x0 = k == 0 ? 100.0f : secX[k] - gapW * 0.5f, x1 = k < 3 ? secX[k + 1] - gapW * 0.5f : 2300.0f, cx = (secX[k] + (k < 3 ? secX[k + 1] - gapW : secX[4])) * 0.5f;
+        float tw = juce::GlyphArrangement::getStringWidth(Fonts::get().heading(15.0f * PRINT), secN[k]) + 24.0f;
+        topSections.push_back({ { x0, 24, x1 - x0, 588 }, { cx - tw * 0.5f, 306, tw, 24 } });
+    }
 
     /* ====================================================== the master row ============ */
     frames.push_back({ { 96, 636, 1846, 352 }, 12.0f });
@@ -650,7 +656,7 @@ void PanelView::paintFace(juce::Graphics &g)
         std::vector<std::pair<float, float>> gaps;
         for (auto &t : texts)
             if (t.s.startsWith("#") && std::abs(t.at.y - l.l.getStartY()) < 1.0f) {
-                float w = juce::GlyphArrangement::getStringWidth(F.heading(t.size), t.s.substring(1)) + 24.0f;
+                float w = juce::GlyphArrangement::getStringWidth(F.heading(t.size * PRINT), t.s.substring(1)) + 24.0f;
                 gaps.push_back({ t.at.x - w * 0.5f, t.at.x + w * 0.5f });
             }
         std::sort(gaps.begin(), gaps.end());
@@ -658,12 +664,17 @@ void PanelView::paintFace(juce::Graphics &g)
         for (auto &gp : gaps) { if (gp.first > x) g.drawLine(x, l.l.getStartY(), gp.first, l.l.getStartY(), l.w); x = std::max(x, gp.second); }
         if (x < l.l.getEndX()) g.drawLine(x, l.l.getStartY(), l.l.getEndX(), l.l.getStartY(), l.w);
     }
-    auto drawText = [&](const juce::String &s, juce::Rectangle<float> r, juce::Justification j, float size, float alpha) {
+    auto drawText = [&](const juce::String &s, juce::Rectangle<float> r, juce::Justification j, float size, float alpha, float room = 1.0e6f) {
         juce::uint32 h = hashOf(s, (int)r.getX(), (int)r.getY());
         auto hj = [h](int sh) { return ((float)((h >> sh) & 255) / 255.0f) * 2.0f - 1.0f; };
         juce::Graphics::ScopedSaveState ss(g);
         g.addTransform(juce::AffineTransform::translation(hj(11) * 0.25f, hj(19) * 0.2f));
-        g.setFont(size >= 15.0f ? F.heading(size) : F.label(size));
+        /* (the print a size up from the original's, so it reads at the window's size; a name with little room beside
+           it grows only as far as it fits, never smaller than the original) */
+        auto font = [&](float k) { return size >= 15.0f ? F.heading(size * k) : F.label(size * k); };
+        float k = PRINT, w = juce::GlyphArrangement::getStringWidth(font(PRINT), s);
+        if (w > room) k = juce::jlimit(1.0f, PRINT, PRINT * room / w);
+        g.setFont(font(k));
         g.setColour(Colour(0x60000000)); g.drawText(s, r.translated(-0.4f, 0.8f), j);
         g.setColour(C_PRINT.withAlpha(alpha * (0.86f + 0.12f * (float)((h >> 9) & 255) / 255.0f)));
         g.drawText(s, r, j);
@@ -679,21 +690,27 @@ void PanelView::paintFace(juce::Graphics &g)
         if (t.s.startsWith("#")) {
             /* a section's name on a line: the line broken for it */
             juce::String s = t.s.substring(1);
-            drawText(s, { t.at.x - 160, t.at.y - 9, 320, 18 }, juce::Justification::centred, t.size, 0.95f);
+            drawText(s, { t.at.x - 160, t.at.y - 12, 320, 24 }, juce::Justification::centred, t.size, 0.95f);
             continue;
         }
         auto just = t.just == 1 ? juce::Justification::centred : t.just == 2 ? juce::Justification::centredRight : juce::Justification::centredLeft;
-        juce::Rectangle<float> r = t.just == 1 ? juce::Rectangle<float>(t.at.x - 90, t.at.y - 10, 180, 20)
-                                 : t.just == 2 ? juce::Rectangle<float>(t.at.x - 180, t.at.y - 10, 180, 20) : juce::Rectangle<float>(t.at.x, t.at.y - 10, 180, 20);
-        drawText(t.s, r, just, t.size, 0.92f);
+        /* (a centred name gets the room to its nearest neighbour on the same line, up to 180) */
+        float room = 180.0f;
+        if (t.just == 1)
+            for (auto &o : texts)
+                if (&o != &t && o.just == 1 && !o.s.startsWith("#") && std::abs(o.at.y - t.at.y) < 4.0f && o.at.x != t.at.x)
+                    room = std::min(room, std::abs(o.at.x - t.at.x) - 6.0f);
+        juce::Rectangle<float> r = t.just == 1 ? juce::Rectangle<float>(t.at.x - 90, t.at.y - 12, 180, 24)
+                                 : t.just == 2 ? juce::Rectangle<float>(t.at.x - 180, t.at.y - 12, 180, 24) : juce::Rectangle<float>(t.at.x, t.at.y - 12, 180, 24);
+        drawText(t.s, r, just, t.size, 0.92f, room);
     }
     for (auto &b : brackets) {
-        float w = juce::GlyphArrangement::getStringWidth(F.label(13.0f), b.s);
+        float w = juce::GlyphArrangement::getStringWidth(F.label(13.0f * PRINT), b.s);
         float cx = (b.x0 + b.x1) * 0.5f, tick = b.down ? -7.0f : 7.0f;
         g.setColour(C_PRINT.withAlpha(0.8f));
         g.drawLine(b.x0, b.y, cx - w * 0.5f - 6, b.y, 1.2f); g.drawLine(cx + w * 0.5f + 6, b.y, b.x1, b.y, 1.2f);
         g.drawLine(b.x0, b.y, b.x0, b.y + tick, 1.2f); g.drawLine(b.x1, b.y, b.x1, b.y + tick, 1.2f);
-        drawText(b.s, { cx - 120, b.y - 9, 240, 18 }, juce::Justification::centred, 13.0f, 0.92f);
+        drawText(b.s, { cx - 120, b.y - 12, 240, 24 }, juce::Justification::centred, 13.0f, 0.92f);
     }
     /* it has been played, carried, set up on stages: a corner knocked (the paint gone), a few scratches - one long one
        where a cable or a case caught it, hairlines near the hands' places - a knock in a cheek, the print worn where
@@ -823,4 +840,18 @@ void PanelView::tick()
 {
     for (auto *c : controls) if (c->changed()) c->repaint();
     if (oled.refresh()) oled.repaint();
+}
+
+/* the section zoom's sections: the upper panel's four (both rows), then every named group of the master row and the
+   expander (its bracket, down to its frame's foot) */
+std::vector<szoom::Section> PanelView::zoomSections() const
+{
+    auto out = topSections;
+    for (auto &b : brackets) {
+        if (b.down || b.y < 630.0f) continue;
+        float foot = b.y < EXP_Y ? 984.0f : EXP_Y + 220.0f;
+        float tw = juce::GlyphArrangement::getStringWidth(Fonts::get().label(13.0f * PRINT), b.s) + 16.0f, cx = (b.x0 + b.x1) * 0.5f;
+        out.push_back({ { b.x0 - 14, b.y - 16, b.x1 - b.x0 + 28, foot - (b.y - 16) }, { cx - tw * 0.5f, b.y - 12, tw, 24 } });
+    }
+    return out;
 }
