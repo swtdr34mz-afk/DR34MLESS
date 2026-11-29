@@ -30,6 +30,11 @@ jobs:
           cd tests && mkdir -p out
           cc -O2 -Wall -o demo demo.c ../dsp/dd.c ../dsp/params.c ../dsp/params_data.c ../dsp/presets.c ../dsp/fx.c -lm
           ./demo
+      - name: memory check (every patch, 44.1 to 96 kHz, address + undefined-behaviour sanitizers)
+        run: |
+          cd tests
+          cc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -o memcheck memcheck.c ../dsp/dd.c ../dsp/params.c ../dsp/params_data.c ../dsp/presets.c ../dsp/fx.c -lm
+          ./memcheck
       - uses: actions/upload-artifact@v4
         with:
           name: DR34MLESS-demo-sounds

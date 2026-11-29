@@ -1,5 +1,13 @@
 # Changes
 
+## 0.1.3
+
+- Fixed: loud bursts through SPACE (reported with TIMPANI and CLARINET, Cubase on Windows). Now and then the
+  reverb read one value past the end of its delay lines; on Windows that could be any number at all - a burst,
+  coming round again with the reverb's slow movement. The reads stay inside their lines now.
+- A new memory check (in the tests): every patch at 44.1, 48, 88.2 and 96 kHz under the address and
+  undefined-behaviour sanitizers.
+
 ## 0.1.2
 
 - Fixed: notes that went on sounding for ever. A patch chosen while keys were held (browsing patches while a loop
