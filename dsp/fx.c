@@ -64,9 +64,16 @@ void dd_fx_ring_trigger(dd_fx_t *f) { f->ring_stage = 1; }
 static inline float rd(const float *b, int n, int w, float delay)
 {
     /* a fractional read 'delay' samples behind the write position w */
+    /* (never past the buffer: a delay longer than the line is held at its length, and a position that rounds up to
+       the line's end - a tiny negative plus n, in float - wraps to its start. Reading past the end picked up
+       whatever lay there in memory: on some systems now and then a huge value - a burst through the reverb) */
+    if (delay > (float)(n - 2)) delay = (float)(n - 2);
+    if (delay < 0.0f) delay = 0.0f;
     float p = (float)w - delay;
-    while (p < 0) p += (float)n;
+    if (p < 0) p += (float)n;
     int i0 = (int)p; float fr = p - (float)i0;
+    if (i0 >= n) i0 -= n;
+    if (i0 < 0) i0 = 0;
     int i1 = i0 + 1 >= n ? 0 : i0 + 1;
     return b[i0] + (b[i1] - b[i0]) * fr;
 }
