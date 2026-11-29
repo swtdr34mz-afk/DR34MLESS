@@ -163,6 +163,11 @@ void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
     if (pos < n) dd_render(engine, l + pos, r + pos, n - pos);
     if (buffer.getNumChannels() == 1) for (int i = 0; i < n; i++) l[i] = 0.5f * (l[i] + r[i]);
     for (int c = 2; c < buffer.getNumChannels(); c++) buffer.clear(c, 0, n);
+    {
+        int at = scopeAt.load();
+        for (int i = 0; i + 1 < n; i += 2) { scope[at] = 0.5f * (l[i] + r[i]); at = (at + 1) % SCOPE; }
+        scopeAt.store(at);
+    }
     for (int v = 0; v < DD_NVOICE; v++) voiceMeter[v].store(dd_voice_level(engine, v));
     meter.store(dd_level(engine));
     lfoMeter.store(dd_lfo(engine));

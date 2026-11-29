@@ -34,6 +34,16 @@ enum CapColour { CAP_WHITE, CAP_GREEN, CAP_RED, CAP_YELLOW, CAP_GREY, CAP_BLACK 
 juce::Image cap(CapColour c, juce::uint32 seed, float scale, float px, float py);
 constexpr float CAP_W = 44, CAP_H = 60, CAP_FX = 22, CAP_FY = 44;
 void slot(juce::Graphics &g, juce::Rectangle<float> r);                 /* the slot a slider runs in */
+/* a slider whose cap was lost on some stage: the bare steel blade, a little bent, a burr where the cap broke off */
+juce::Image bareStem(juce::uint32 seed, float scale, float px, float py);
+/* a scratch: through the coat to the metal (bright, its edges dark); from a, its way and length; deep 0..1 */
+void scratch(juce::Graphics &g, juce::Point<float> a, float angle, float length, float bend, float deep, juce::uint32 seed);
+/* a chipped corner: the paint gone, the aluminium under it (r: where; corner: which, 0 TL 1 TR 2 BL 3 BR) */
+void chip(juce::Graphics &g, juce::Rectangle<float> r, int corner, juce::uint32 seed);
+/* a scratch in glass: only where it catches the light */
+void glassScratch(juce::Graphics &g, juce::Point<float> a, juce::Point<float> b, float bend, juce::uint32 seed);
+/* a knock in the wood: its edge crushed, lighter fibres */
+void dent(juce::Graphics &g, juce::Point<float> c, float r, juce::uint32 seed);
 /* a small black slide switch (up or down) in its frame */
 void slide(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 seed);
 juce::Image knob(float diameter, juce::uint32 seed, float scale);       /* the black VOLUME knob, its line drawn as it turns */

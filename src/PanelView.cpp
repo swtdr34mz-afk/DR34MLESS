@@ -87,8 +87,9 @@ void CsSlider::paint(juce::Graphics &g)
     float y = posOf(panelPos());
     float phys = g.getInternalContext().getPhysicalPixelScaleFactor();
     float sc = juce::jlimit(1.0f, 4.0f, std::ceil(phys * 2.0f) / 2.0f);
-    auto img = dd_art::cap((dd_art::CapColour)colour, variant + (juce::uint32)getX() * 13u + (juce::uint32)getY(), sc,
-                           (float)getX() + t.getCentreX(), (float)getY() + y);
+    auto img = bare ? dd_art::bareStem(variant + (juce::uint32)getX(), sc, (float)getX() + t.getCentreX(), (float)getY() + y)
+                    : dd_art::cap((dd_art::CapColour)colour, variant + (juce::uint32)getX() * 13u + (juce::uint32)getY(), sc,
+                                  (float)getX() + t.getCentreX(), (float)getY() + y);
     g.drawImage(img, juce::Rectangle<float>(t.getCentreX() - dd_art::CAP_FX, y - dd_art::CAP_FY, dd_art::CAP_W, dd_art::CAP_H),
                 juce::RectanglePlacement::stretchToFit);
 }
@@ -264,6 +265,9 @@ void Oled::paint(juce::Graphics &g)
                 g.fillRect(r.getX() + (float)x * dw + dw * 0.08f, r.getY() + (float)y * dh + dh * 0.08f, dw * 0.84f, dh * 0.84f);
             }
     dd_art::oledGlass(g, r);
+    dd_art::glassScratch(g, { r.getX() + r.getWidth() * 0.12f, r.getBottom() - 4 }, { r.getX() + r.getWidth() * 0.58f, r.getY() + 6 }, 0.5f, 0x6A55u);
+    dd_art::glassScratch(g, { r.getX() + r.getWidth() * 0.13f, r.getBottom() - 4.5f }, { r.getX() + r.getWidth() * 0.585f, r.getY() + 6.5f }, 0.5f, 0x6A57u);
+    dd_art::glassScratch(g, { r.getX() + r.getWidth() * 0.66f, r.getY() + r.getHeight() * 0.62f }, { r.getX() + r.getWidth() * 0.83f, r.getY() + r.getHeight() * 0.48f }, -0.3f, 0x6A56u);
 }
 
 void Oled::mouseDown(const juce::MouseEvent &) { shell.choosePatch(this); }
@@ -353,7 +357,8 @@ void PanelView::build()
         slider(L(l, LP_IL), "IL", col(), trackY, CAP_BLACK, ROW_LEN);
         slider(L(l, LP_AL), "AL", col(), trackY, CAP_BLACK, ROW_LEN);
         slider(L(l, LP_FA), "A", col(), trackY, CAP_BLACK, ROW_LEN);
-        slider(L(l, LP_FD), "D", col(), trackY, CAP_BLACK, ROW_LEN);
+        auto *fd = slider(L(l, LP_FD), "D", col(), trackY, CAP_BLACK, ROW_LEN);
+        if (l == 1) fd->bare = true;                    /* (lost on some stage) */
         slider(L(l, LP_FR), "R", col(), trackY, CAP_YELLOW, ROW_LEN);
         x += gapW; secX[2] = x;
         /* VCA */
@@ -429,7 +434,8 @@ void PanelView::build()
         slider(G(P_KB_BHI), "HIGH", col(), trackY, CAP_GREEN, ROW_LEN);
         float kl = x;
         slider(G(P_KB_LLO), "LOW", col(), trackY, CAP_GREY, ROW_LEN);
-        slider(G(P_KB_LHI), "HIGH", col(), trackY, CAP_GREY, ROW_LEN);
+        auto *kh = slider(G(P_KB_LHI), "HIGH", col(), trackY, CAP_GREY, ROW_LEN);
+        kh->bare = true;
         group(a, x, "KEYBOARD CONTROL");
         texts.push_back({ { kb + cw, y0 + 52 }, "BRILLIANCE", 12.5f, 1, 0 });
         texts.push_back({ { kl + cw, y0 + 52 }, "LEVEL", 12.5f, 1, 0 });
@@ -687,6 +693,29 @@ void PanelView::paintFace(juce::Graphics &g)
         g.drawLine(b.x0, b.y, cx - w * 0.5f - 6, b.y, 1.2f); g.drawLine(cx + w * 0.5f + 6, b.y, b.x1, b.y, 1.2f);
         g.drawLine(b.x0, b.y, b.x0, b.y + tick, 1.2f); g.drawLine(b.x1, b.y, b.x1, b.y + tick, 1.2f);
         drawText(b.s, { cx - 120, b.y - 9, 240, 18 }, juce::Justification::centred, 13.0f, 0.92f);
+    }
+    /* it has been played, carried, set up on stages: a corner knocked (the paint gone), a few scratches - one long one
+       where a cable or a case caught it, hairlines near the hands' places - a knock in a cheek, the print worn where
+       thumbs rest */
+    dd_art::chip(g, { CHEEK, MAIN_H - 46, 58, 46 }, 2, 0xC41Bu);
+    dd_art::chip(g, { Shell::W - CHEEK - 34, EXP_Y, 34, 26 }, 1, 0xC42Bu);
+    dd_art::chip(g, { Shell::W - CHEEK - 22, 0, 22, 18 }, 1, 0xC43Bu);
+    dd_art::scratch(g, { 262, 975 }, -0.21f, 230.0f, 0.6f, 0.85f, 0x5C01u);
+    dd_art::scratch(g, { 1468, 30 }, 0.28f, 74.0f, -0.4f, 0.55f, 0x5C02u);
+    dd_art::scratch(g, { 2140, 790 }, 2.6f, 36.0f, 0.3f, 0.4f, 0x5C03u);
+    dd_art::scratch(g, { 2165, 802 }, 2.75f, 22.0f, 0.2f, 0.3f, 0x5C04u);
+    dd_art::scratch(g, { 1206, 560 }, 1.35f, 48.0f, 0.5f, 0.45f, 0x5C05u);
+    dd_art::scratch(g, { 690, EXP_Y + 200 }, -0.05f, 120.0f, 0.2f, 0.5f, 0x5C06u);
+    dd_art::dent(g, { Shell::W - CHEEK * 0.45f, MAIN_H - 120 }, 9.0f, 0xDE1u);
+    dd_art::dent(g, { CHEEK * 0.4f, 40 }, 6.0f, 0xDE2u);
+    {
+        /* the print rubbed thin where thumbs rest: specks of the coat over a few names */
+        juce::Random rr(0x7AB);
+        for (auto c : { juce::Point<float>(189, 258), juce::Point<float>(555, 258), juce::Point<float>(1168, 554), juce::Point<float>(1352, 920) })
+            for (int k = 0; k < 26; k++) {
+                float x = c.x + (rr.nextFloat() - 0.5f) * 56.0f, y = c.y + (rr.nextFloat() - 0.5f) * 14.0f, s2 = 0.6f + rr.nextFloat() * 1.6f;
+                g.setColour(C_COAT.withAlpha(0.55f + 0.4f * rr.nextFloat())); g.fillEllipse(x, y, s2, s2 * 0.7f);
+            }
     }
     /* the slots, their scales; the detents' names */
     for (auto *s : sliders) {

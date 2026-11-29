@@ -84,6 +84,7 @@ public:
     static constexpr float TOP = 48.0f;
     int colour;
     float len;
+    bool bare = false;                       /* (its cap lost) */
 private:
     float startPos = 0;
     juce::uint32 variant;
@@ -287,11 +288,14 @@ private:
     FilterGraph *fg = nullptr;
     EnvGraph *feg = nullptr, *aeg = nullptr;
     Ribbon *ribbon = nullptr;
-    struct Card { juce::Rectangle<float> r; juce::String title; juce::Colour c; };
+    struct Card { juce::Rectangle<float> r; juce::String title; juce::Colour c; juce::String code; };
     std::vector<Card> cards;
     struct Label { juce::Rectangle<float> r; juce::String s; float size; juce::Colour c; int just; };
     std::vector<Label> labels;
     juce::Rectangle<float> presetBox, voicesBox;
+    juce::Image backdrop;                     /* the city behind the glass, made at the screen's resolution */
+    float backdropScale = 0;
+    juce::Component *scope = nullptr, *lfoLamp = nullptr;
     SKnob *knob(std::function<int()> t, const juce::String &label, float cx, float cy, float d, juce::Colour c, bool layer);
     SChoice *choice(std::function<int()> t, const juce::String &label, juce::StringArray names, juce::Rectangle<float> r, juce::Colour c, bool layer = false);
     juce::Component *button(const juce::String &text, juce::Rectangle<float> r, std::function<void()> f);

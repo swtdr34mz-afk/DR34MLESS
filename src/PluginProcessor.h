@@ -66,6 +66,10 @@ public:
     /* for the panel (written each block) */
     std::atomic<float> voiceMeter[DD_NVOICE];
     std::atomic<float> meter{0.0f}, lfoMeter{0.0f};
+    /* the output for STUDIO's scope: the last samples (every second one), a ring */
+    static constexpr int SCOPE = 2048;
+    float scope[SCOPE] = {};
+    std::atomic<int> scopeAt{0};
     std::atomic<int> voices{0};
     std::atomic<int> midiActivity{0};
 
