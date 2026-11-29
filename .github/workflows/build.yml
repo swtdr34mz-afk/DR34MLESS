@@ -53,6 +53,8 @@ jobs:
           $r shots/studio-blues.png 3 1.0 studio 0
           # the window's size kept (closed and opened again, with the project, a new instance); the LCD's workings
           xvfb-run -a build-render/dd_ui_test_artefacts/Release/dd_ui_test || build-render/dd_ui_test_artefacts/Release/dd_ui_test
+          # every patch as a host plays it (no bursts, no stuck notes) - and the patches browsed while a loop plays
+          xvfb-run -a build-render/dd_play_test_artefacts/Release/dd_play_test
       - uses: actions/upload-artifact@v4
         with:
           name: DR34MLESS-panel

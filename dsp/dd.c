@@ -137,9 +137,16 @@ void dd_set_rate(dd_t *u, float sr)
     u->nstack = 0;
 }
 
+static void release_voice(dd_t *u, voice_t *v);
 void dd_param(dd_t *u, int p, float v)
 {
     if (p < 0 || p >= DD_NPARAM) return;
+    /* a new voice mode, or fewer voices (a new patch, while keys are held): what still sounds is let go - else a
+       note held across it would never be released (its key no longer reaches it) */
+    if ((p == P_VMODE && lroundf(v) != lroundf(u->p[p])) || (p == P_VOICES && v < u->p[p])) {
+        for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].gate) release_voice(u, &u->v[k]);
+        u->nstack = 0;
+    }
     u->p[p] = v;
     if (p == P_ATK_MAX || p == P_DR_MAX)
         dd_text_times(DC_ATK_MAX[(int)clampf(u->p[P_ATK_MAX], 0, 6)], DC_DR_MAX[(int)clampf(u->p[P_DR_MAX], 0, 3)]);
@@ -265,7 +272,8 @@ void dd_note_off(dd_t *u, int note, int ch)
             u->nstack--; break;
         }
     int n = mode == VM_MONO ? 1 : voices_allowed(u);
-    if (u->nstack == 0) { for (int k = 0; k < n; k++) if (u->v[k].gate) release_voice(u, &u->v[k]); return; }
+    for (int k = n; k < DD_NVOICE; k++) if (u->v[k].gate && u->v[k].note == note) release_voice(u, &u->v[k]);
+    if (u->nstack == 0) { for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].gate) release_voice(u, &u->v[k]); return; }
     if (was_top) {
         /* back to the key still held: glides there, no new attack */
         int back = u->stack[u->nstack - 1];

@@ -1,5 +1,14 @@
 # Changes
 
+## 0.1.2
+
+- Fixed: notes that went on sounding for ever. A patch chosen while keys were held (browsing patches while a loop
+  plays, say) from a poly patch into a mono one - SPINNER, TRUMPET, CLARINET, OBOE, CS BASS - left the held notes stuck,
+  beating against each other in loud, regular swells. A new voice mode now lets go of what was sounding.
+- The PWM SPEED slider goes down to 0.25 Hz (was 0.7): the slow pulse-width sweeps of BR BLUES, TEARS IN RAIN,
+  RACHEL and SWELL PAD now move as slowly as they were meant to.
+- A new test plays every patch through the plugin as a host does, and browses them while playing.
+
 ## 0.1.1
 
 - New slider caps: upright and square on their slots like the real ones - flat-topped moulded blocks with rounded
