@@ -1,0 +1,272 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include <cmath>
+
+/* ------------------------------------------------------------------------------- parameters --- */
+juce::String ddValueText(int i, float v)
+{
+    char t[48];
+    dd_value_text(i, v, t, (int)sizeof t);
+    return juce::String(t);
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout DdProcessor::createLayout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    std::vector<float> def((size_t)DD_NPARAM);
+    dd_preset_values(1, def.data());          /* (a new instance opens with MAIN TITLES) */
+    for (int i = 0; i < DD_NPARAM; i++) {
+        const dd_param_t *d = dd_param_info(i);
+        juce::ParameterID id{ paramId(i), 1 };
+        if (d->kind == PK_CHOICE) {
+            juce::StringArray ch;
+            for (int k = 0; k < d->count; k++) ch.add(d->choice[k]);
+            layout.add(std::make_unique<juce::AudioParameterChoice>(id, d->name, ch, (int)def[(size_t)i]));
+        } else if (d->kind == PK_SWITCH) {
+            layout.add(std::make_unique<juce::AudioParameterChoice>(id, d->name, juce::StringArray{ "OFF", "ON" }, def[(size_t)i] > 0.5f ? 1 : 0));
+        } else {
+            layout.add(std::make_unique<juce::AudioParameterFloat>(
+                id, d->name, juce::NormalisableRange<float>(0.0f, 1.0f), def[(size_t)i],
+                juce::AudioParameterFloatAttributes().withStringFromValueFunction([i](float v, int) { return ddValueText(i, v); })));
+        }
+    }
+    return layout;
+}
+
+DdProcessor::DdProcessor()
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts(*this, nullptr, "DR34MLESS", createLayout())
+{
+    for (int i = 0; i < DD_NPARAM; i++) {
+        params.push_back(apvts.getParameter(paramId(i)));
+        raw.push_back(apvts.getRawParameterValue(paramId(i)));
+        sent[i] = -1.0f;
+    }
+    for (int v = 0; v < DD_NVOICE; v++) voiceMeter[v].store(0);
+    engine = dd_new(44100.0f);
+    program = 1;
+    uiScale.store(lastScale());
+    uiView.store(lastView());
+    loadUserPresets();
+}
+
+static juce::File settingsFile()
+{
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DR34MLESS").getChildFile("settings.xml");
+}
+float DdProcessor::lastScale()
+{
+    if (auto xml = juce::XmlDocument::parse(settingsFile()))
+        return (float)juce::jlimit(0.35, 1.3, xml->getDoubleAttribute("uiScale", 0.6));
+    return 0.6f;
+}
+int DdProcessor::lastView()
+{
+    if (auto xml = juce::XmlDocument::parse(settingsFile())) return juce::jlimit(0, 1, xml->getIntAttribute("uiView", 0));
+    return 0;
+}
+void DdProcessor::rememberUi(float s, int view)
+{
+    juce::XmlElement xml("DR34MLESSSETTINGS");
+    if (auto old = juce::XmlDocument::parse(settingsFile())) xml = *old;
+    xml.setAttribute("uiScale", (double)juce::jlimit(0.35f, 1.3f, s));
+    xml.setAttribute("uiView", view);
+    settingsFile().getParentDirectory().createDirectory();
+    xml.writeTo(settingsFile());
+}
+
+DdProcessor::~DdProcessor() { dd_free(engine); }
+
+bool DdProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
+{
+    auto out = layouts.getMainOutputChannelSet();
+    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+}
+
+void DdProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+{
+    const juce::ScopedLock sl(stateLock);
+    scratch.assign((size_t)juce::jmax(samplesPerBlock, 4096), 0.0f);
+    dd_set_rate(engine, (float)sampleRate);
+    for (int i = 0; i < DD_NPARAM; i++) sent[i] = -1.0f;
+    sendParams(true);
+    keyboardState.reset();
+}
+
+void DdProcessor::sendParams(bool all)
+{
+    for (int i = 0; i < DD_NPARAM; i++) {
+        float v = raw[(size_t)i]->load();
+        if (all || v != sent[i]) { dd_param(engine, i, v); sent[i] = v; }
+    }
+}
+
+void DdProcessor::setValue(int i, float v)
+{
+    auto *p = params[(size_t)i];
+    p->setValueNotifyingHost(p->convertTo0to1(juce::jlimit(0.0f, dd_param_max(i), v)));
+}
+
+void DdProcessor::uiNote(int note, float vel)
+{
+    const juce::SpinLock::ScopedLockType sl(uiLock);
+    if (uiNotes.size() < 64) uiNotes.push_back({ note, vel });
+}
+
+/* ------------------------------------------------------------------------------------ MIDI --- */
+void DdProcessor::handleMidi(const juce::MidiMessage &m)
+{
+    int ch = m.getChannel() - 1;
+    if (m.isNoteOn()) { dd_note_on(engine, m.getNoteNumber(), m.getFloatVelocity(), ch); midiActivity.store(1); }
+    else if (m.isNoteOff()) dd_note_off(engine, m.getNoteNumber(), ch);
+    else if (m.isPitchWheel()) dd_bend(engine, ch, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
+    else if (m.isChannelPressure()) dd_channel_pressure(engine, ch, (float)m.getChannelPressureValue() / 127.0f);
+    else if (m.isAftertouch()) dd_poly_pressure(engine, m.getNoteNumber(), (float)m.getAfterTouchValue() / 127.0f);
+    else if (m.isController()) {
+        int cc = m.getControllerNumber(), v = m.getControllerValue();
+        if (cc == 1) dd_modwheel(engine, (float)v / 127.0f);
+        else if (cc == 64) dd_sustain(engine, v >= 64);
+        else if (cc == 74) dd_brightness(engine, (float)v / 127.0f);   /* (around the brilliance sliders: never holds them) */
+        else if (cc == 120 || cc == 123) dd_all_off(engine);
+    } else if (m.isAllNotesOff()) dd_all_off(engine);
+}
+
+void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const juce::ScopedTryLock sl(stateLock);
+    int n = buffer.getNumSamples();
+    if (!sl.isLocked()) { buffer.clear(); return; }
+    keyboardState.processNextMidiBuffer(midi, 0, n, true);
+    sendParams(false);
+    if (panicRequest.exchange(0)) dd_all_off(engine);
+    {
+        const juce::SpinLock::ScopedTryLockType ul(uiLock);
+        if (ul.isLocked()) {
+            for (auto &e : uiNotes) {
+                if (e.second > 0) dd_note_on(engine, e.first, e.second, 0); else dd_note_off(engine, e.first, 0);
+            }
+            uiNotes.clear();
+        }
+    }
+    float *l = buffer.getWritePointer(0);
+    float *r = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
+    if (!r) { if (scratch.size() < (size_t)n) scratch.resize((size_t)n); r = scratch.data(); }
+    int pos = 0;
+    for (const auto meta : midi) {
+        int at = juce::jlimit(0, n, meta.samplePosition);
+        if (at > pos) { dd_render(engine, l + pos, r + pos, at - pos); pos = at; }
+        handleMidi(meta.getMessage());
+    }
+    if (pos < n) dd_render(engine, l + pos, r + pos, n - pos);
+    if (buffer.getNumChannels() == 1) for (int i = 0; i < n; i++) l[i] = 0.5f * (l[i] + r[i]);
+    for (int c = 2; c < buffer.getNumChannels(); c++) buffer.clear(c, 0, n);
+    for (int v = 0; v < DD_NVOICE; v++) voiceMeter[v].store(dd_voice_level(engine, v));
+    meter.store(dd_level(engine));
+    lfoMeter.store(dd_lfo(engine));
+    voices.store(dd_active(engine));
+}
+
+/* -------------------------------------------------------------------------------- programs --- */
+/* (settings of the instrument, not of the sound: a new patch keeps them) */
+static bool keptOnProgramChange(int i) { return i == P_TUNE || i == P_VOLUME || i == P_EDIT_LAYER || i == P_TOUCH || i == P_RIBBON; }
+
+void DdProcessor::setCurrentProgram(int index)
+{
+    if (index < 0 || index >= getNumPrograms()) return;
+    program = index;
+    std::vector<float> v((size_t)DD_NPARAM);
+    if (index < DD_NPRESETS) dd_preset_values(index, v.data());
+    else v = userPresets[(size_t)(index - DD_NPRESETS)].v;
+    for (int i = 0; i < DD_NPARAM; i++) {
+        if (keptOnProgramChange(i)) continue;
+        auto *p = params[(size_t)i];
+        p->setValueNotifyingHost(p->convertTo0to1(v[(size_t)i]));
+    }
+    updateHostDisplay(ChangeDetails().withProgramChanged(true));
+}
+
+const juce::String DdProcessor::getProgramName(int index)
+{
+    if (index >= 0 && index < DD_NPRESETS) return DD_PRESETS[index].name;
+    if (index >= DD_NPRESETS && index < getNumPrograms()) return userPresets[(size_t)(index - DD_NPRESETS)].name;
+    return {};
+}
+
+juce::File DdProcessor::presetFolder()
+{
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DR34MLESS").getChildFile("Patches");
+}
+
+void DdProcessor::loadUserPresets()
+{
+    userPresets.clear();
+    auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.dd34");
+    files.sort();
+    std::vector<float> def((size_t)DD_NPARAM);
+    dd_preset_values(0, def.data());
+    for (auto &f : files)
+        if (auto xml = juce::XmlDocument::parse(f)) {
+            if (!xml->hasTagName("DR34MLESSPATCH")) continue;
+            UserPreset u;
+            u.name = xml->getStringAttribute("name", f.getFileNameWithoutExtension());
+            u.v.resize((size_t)DD_NPARAM);
+            for (int i = 0; i < DD_NPARAM; i++)
+                u.v[(size_t)i] = juce::jlimit(0.0f, dd_param_max(i), (float)xml->getDoubleAttribute("p" + juce::String(i), def[(size_t)i]));
+            userPresets.push_back(std::move(u));
+        }
+}
+
+int DdProcessor::savePreset(const juce::String &name)
+{
+    auto clean = name.trim().toUpperCase().substring(0, 16);
+    if (clean.isEmpty()) return -1;
+    juce::XmlElement xml("DR34MLESSPATCH");
+    xml.setAttribute("name", clean);
+    xml.setAttribute("version", 1);
+    for (int i = 0; i < DD_NPARAM; i++) xml.setAttribute("p" + juce::String(i), (double)value(i));
+    auto folder = presetFolder();
+    folder.createDirectory();
+    if (!xml.writeTo(folder.getChildFile(juce::File::createLegalFileName(clean) + ".dd34"))) return -1;
+    loadUserPresets();
+    for (size_t i = 0; i < userPresets.size(); i++)
+        if (userPresets[i].name == clean) {
+            program = DD_NPRESETS + (int)i;
+            updateHostDisplay(ChangeDetails().withProgramChanged(true));
+            return program;
+        }
+    return -1;
+}
+
+void DdProcessor::copyLayer(int from, int to)
+{
+    if (from == to) return;
+    for (int i = 0; i < LP_COUNT; i++) setValue(LP(to, i), value(LP(from, i)));
+}
+
+/* ----------------------------------------------------------------------------------- state --- */
+void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
+{
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    xml->setAttribute("program", program);
+    xml->setAttribute("uiScale", (double)uiScale.load());
+    xml->setAttribute("uiView", uiView.load());
+    copyXmlToBinary(*xml, dest);
+}
+
+void DdProcessor::setStateInformation(const void *data, int size)
+{
+    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
+    if (!xml || !xml->hasTagName(apvts.state.getType())) return;
+    program = juce::jlimit(0, getNumPrograms() - 1, xml->getIntAttribute("program", 1));
+    uiScale.store((float)juce::jlimit(0.35, 1.3, xml->getDoubleAttribute("uiScale", (double)lastScale())));
+    uiView.store(juce::jlimit(0, 1, xml->getIntAttribute("uiView", lastView())));
+    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+}
+
+juce::AudioProcessorEditor *DdProcessor::createEditor() { return new DdEditor(*this); }
+
+juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new DdProcessor(); }
