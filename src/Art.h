@@ -29,10 +29,10 @@ void screw(juce::Graphics &g, juce::Point<float> c, float r, juce::uint32 seed, 
 void recess(juce::Graphics &g, juce::Rectangle<float> r, float corner, float depth);
 
 /* the CS-80 slider cap, seen from above and a little from the front, with its stem and its shadow: CAP_W x CAP_H
-   units, the stem's foot (where it leaves the slot) at (CAP_FX, CAP_FY); lit from where it stands */
+   units, centred on its place in the slot at (CAP_FX, CAP_FY); lit from where it stands */
 enum CapColour { CAP_WHITE, CAP_GREEN, CAP_RED, CAP_YELLOW, CAP_GREY, CAP_BLACK };
 juce::Image cap(CapColour c, juce::uint32 seed, float scale, float px, float py);
-constexpr float CAP_W = 44, CAP_H = 60, CAP_FX = 22, CAP_FY = 44;
+constexpr float CAP_W = 48, CAP_H = 60, CAP_FX = 24, CAP_FY = 28;
 void slot(juce::Graphics &g, juce::Rectangle<float> r);                 /* the slot a slider runs in */
 /* a slider whose cap was lost on some stage: the bare steel blade, a little bent, a burr where the cap broke off */
 juce::Image bareStem(juce::uint32 seed, float scale, float px, float py);

@@ -82,6 +82,7 @@ public:
     float posOf(float f) const;              /* a value's y (0..1, the panel's way up) */
     float panelPos() const;                  /* where the cap stands, 0 bottom .. 1 top */
     static constexpr float TOP = 48.0f;
+    static constexpr float INSET = 8.0f;     /* the cap's travel short of the slot's ends */
     int colour;
     float len;
     bool bare = false;                       /* (its cap lost) */

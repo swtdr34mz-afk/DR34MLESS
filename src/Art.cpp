@@ -331,90 +331,98 @@ void led(juce::Graphics &g, juce::Point<float> c, float r, Colour col, float on)
 }
 
 /* ----------------------------------------------------------------------------------- the caps --- */
-/* moulded plastic: a rounded stick, domed at its top end, seen from above and a little from the front; glossy (the
-   lamp's highlight a long streak along its crown, the room's light in its sides), its colour deeper in its own
-   shadow; under it the steel stem. Each cap: a hair askew, its own tint, its own wear; a speck of dust on some. */
+/* moulded plastic, seen from straight above as the rest of the panel: a rounded block (a cylinder across its width,
+   rounded off at both ends), standing square on its stem - the stem itself hidden under it, but for a sliver of steel
+   at its front. Shaded pixel by pixel: the lamp (diffuse, wrapped a little for the pale colours, which let light into
+   themselves), two lobes of gloss, the ceiling's soft reflection along its crown, a dark rim where the sides turn
+   away, ambient occlusion low on its flanks; its shadow on the panel - tight at its foot, soft and offset away from
+   the lamp. Each cap its own: tint, yellowing, fading, how glossy (or rubbed matt) it still is, scuffs, now and then
+   a chip, a speck of dust, a fibre. */
 Image cap(CapColour c, juce::uint32 seed, float scale, float px0, float py0)
 {
-    juce::uint64 key = (5ull << 60) ^ ((juce::uint64)c << 56) ^ ((juce::uint64)(int)(scale * 4) << 48) ^ seed;
+    juce::uint64 key = (9ull << 60) ^ ((juce::uint64)c << 56) ^ ((juce::uint64)(int)(scale * 4) << 48) ^ seed;
     auto it = cache().find(key);
     if (it != cache().end()) return it->second;
-    static const float ALB[6][3] = { { 0.88f, 0.87f, 0.83f }, { 0.04f, 0.40f, 0.15f }, { 0.80f, 0.07f, 0.07f },
-                                     { 0.97f, 0.78f, 0.05f }, { 0.50f, 0.51f, 0.52f }, { 0.055f, 0.055f, 0.06f } };
+    static const float ALB[6][3] = { { 0.86f, 0.85f, 0.81f }, { 0.03f, 0.36f, 0.13f }, { 0.74f, 0.05f, 0.05f },
+                                     { 0.95f, 0.74f, 0.04f }, { 0.47f, 0.48f, 0.49f }, { 0.045f, 0.045f, 0.05f } };
     Rng rn(seed);
     const int IW = (int)std::ceil(CAP_W * scale), IH = (int)std::ceil(CAP_H * scale);
     Image img(Image::ARGB, IW, IH, true);
-    const float tilt = rn.bi() * 0.03f, ca = std::cos(tilt), sa = std::sin(tilt);
-    const float tint = rn.bi() * 0.04f, wear = rn.next();
-    /* age: whites gone a little yellow (some more), colours faded (sun, stage lights), how deep it sits on its stem */
-    const float yellow = c == CAP_WHITE ? 0.02f + 0.07f * rn.next() * rn.next() : 0.0f;
-    const float fade = c == CAP_WHITE || c == CAP_BLACK ? 0.0f : 0.1f * rn.next();
-    const float seat = rn.bi() * 1.2f;
-    const float A = 10.0f;                                 /* half its width */
-    const float TOP = 6.0f + seat, BOT = 37.0f + seat * 0.3f;   /* where it starts (the dome's tip) and ends, in y */
-    /* the shadow on the panel: soft, away from the lamp (down and to the left) */
-    {
-        juce::Graphics g(img);
-        g.addTransform(juce::AffineTransform::scale(scale));
-        for (int i = 0; i < 10; i++) {
-            float t = (float)i / 9.0f;
-            g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.07f * (1.0f - t)));
-            g.fillRoundedRectangle(juce::Rectangle<float>(CAP_W * 0.5f - A - 3.0f, TOP + 9.0f, A * 2, BOT - TOP).expanded(t * 5.0f), A + t * 4.0f);
-        }
-        /* the stem: brushed steel, from the cap down into the slot */
-        juce::Rectangle<float> stem(CAP_FX - 3.2f, BOT - 3.0f, 6.4f, CAP_FY - BOT + 3.0f);
-        g.setColour(Colour(0x70000000)); g.fillRect(stem.translated(-1.5f, 1.5f));
-        juce::ColourGradient st(Colour(0xff9a9c9f), stem.getX(), 0, Colour(0xff3a3b3e), stem.getRight(), 0, false);
-        st.addColour(0.35, Colour(0xffe4e5e7));
-        g.setGradientFill(st); g.fillRect(stem);
-        g.setColour(Colour(0x60000000)); g.drawLine(stem.getX(), stem.getBottom() - 0.6f, stem.getRight(), stem.getBottom() - 0.6f, 1.2f);
-    }
+    const float tint = rn.bi() * 0.035f, wear = rn.next();
+    const float yellow = c == CAP_WHITE ? 0.015f + 0.06f * rn.next() * rn.next() : 0.0f;
+    const float fade = c == CAP_WHITE || c == CAP_BLACK ? 0.0f : 0.08f * rn.next();
+    const float A = 11.0f, B = 14.5f, R = 4.2f, RC = 4.5f;                       /* half its width, half its length */
+    const float CX = CAP_FX, CY = CAP_FY;
+    const float HGT = 9.0f;                                 /* how high it stands (its shadow's reach) */
     V3 l = norm3({ LAMP.lx - px0, LAMP.ly - py0, LAMP.lz });
     V3 eye = norm3({ LAMP.vx - px0, LAMP.vy - py0, LAMP.vz });
     V3 hv = norm3({ l.x + eye.x, l.y + eye.y, l.z + eye.z });
+    /* the shadow: where the lamp throws it (away from the lamp, by its height), soft; and tight under its rim */
+    {
+        juce::Graphics g(img);
+        g.addTransform(juce::AffineTransform::scale(scale));
+        float sx = -l.x / std::max(0.2f, l.z) * HGT * 0.5f, sy = -l.y / std::max(0.2f, l.z) * HGT * 0.5f;
+        for (int i = 0; i < 12; i++) {
+            float t = (float)i / 11.0f;
+            g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.06f * (1.0f - t)));
+            g.fillRoundedRectangle(juce::Rectangle<float>(CX - A, CY - B, A * 2, B * 2).translated(sx, sy).expanded(1.0f + t * 6.0f), RC + t * 5.0f);
+        }
+        g.setColour(Colour(0x90000000));
+        g.fillRoundedRectangle(juce::Rectangle<float>(CX - A, CY - B, A * 2, B * 2).translated(sx * 0.25f, sy * 0.25f + 0.6f).expanded(0.8f), RC);
+    }
     const float *al = ALB[c];
-    const bool dark = c == CAP_BLACK;
+    const bool dark = c == CAP_BLACK, pale = c == CAP_WHITE || c == CAP_YELLOW || c == CAP_GREY;
+    const float gloss0 = 0.75f + 0.25f * rn.next();
     juce::Image::BitmapData bd(img, juce::Image::BitmapData::readWrite);
-    const int SS = 3;
-    /* its height: a cylinder across, rounded into a dome at the top, a little narrower toward the stem */
-    auto inside = [&](float x, float y, float &z, float &nx, float &ny) {
-        if (y < TOP || y > BOT) return false;
-        float hw = A * (1.0f - 0.12f * (y - TOP) / (BOT - TOP));
-        float dome = y < TOP + A ? std::sqrt(std::max(0.0f, 1.0f - ((TOP + A - y) / A) * ((TOP + A - y) / A))) : 1.0f;
-        float tail = y > BOT - 3.0f ? std::sqrt(std::max(0.0f, 1.0f - ((y - (BOT - 3.0f)) / 3.0f) * ((y - (BOT - 3.0f)) / 3.0f))) : 1.0f;
-        float w = hw * dome * tail;
-        if (std::abs(x) > w || w <= 0.01f) return false;
-        float u = x / w;
-        z = std::sqrt(std::max(0.0f, 1.0f - u * u));
-        nx = u;
-        ny = y < TOP + A ? -(TOP + A - y) / A * 0.9f : y > BOT - 3.0f ? 0.6f : 0.08f;
-        return true;
+    const int SS = 4;
+    /* its top: z over the footprint (a rounded rectangle), a cylinder across, rounded down at both ends */
+    /* a moulded block: flat on top, its edges rounded off (radius R) all round, its corners rounded in plan */
+    auto height = [&](float x, float y) -> float {
+        float qx = std::abs(x) - (A - RC), qy = std::abs(y) - (B - RC);
+        float out = std::sqrt(std::max(qx, 0.0f) * std::max(qx, 0.0f) + std::max(qy, 0.0f) * std::max(qy, 0.0f))
+                    + std::min(std::max(qx, qy), 0.0f) - RC;          /* signed distance to its outline (<0 inside) */
+        if (out >= 0) return -1.0f;
+        float d = -out;                                                /* how far in from its edge */
+        if (d >= R) return HGT;
+        float u = 1.0f - d / R;
+        return HGT - R + std::sqrt(std::max(0.0f, R * R - u * R * u * R));
     };
     for (int yy = 0; yy < IH; yy++)
         for (int xx = 0; xx < IW; xx++) {
             float cr = 0, cg = 0, cb = 0, cov = 0;
             for (int sy = 0; sy < SS; sy++)
                 for (int sx = 0; sx < SS; sx++) {
-                    float ux = ((float)xx + ((float)sx + 0.5f) / SS) / scale - CAP_W * 0.5f, uy = ((float)yy + ((float)sy + 0.5f) / SS) / scale;
-                    float x = ux * ca + (uy - 20.0f) * sa, y = -ux * sa + (uy - 20.0f) * ca + 20.0f;
-                    float z, nx, ny;
-                    if (!inside(x, y, z, nx, ny)) continue;
-                    V3 n = norm3({ nx, ny, z + 0.15f });
-                    float diff = std::max(0.0f, dot3(n, l));
+                    float x = ((float)xx + ((float)sx + 0.5f) / SS) / scale - CX, y = ((float)yy + ((float)sy + 0.5f) / SS) / scale - CY;
+                    float h0 = height(x, y);
+                    if (h0 < 0) continue;
+                    const float e = 0.12f;
+                    float hx = height(x + e, y), hy = height(x, y + e);
+                    if (hx < 0) hx = 0; if (hy < 0) hy = 0;
+                    /* (moulded: never quite smooth) */
+                    float rough = 0.04f * (vnoise(x * 3.0f, y * 3.0f, seed) - 0.5f);
+                    V3 n = norm3({ -(hx - h0) / e + rough, -(hy - h0) / e + rough, 1.0f });
+                    float ndl = dot3(n, l);
+                    float diff = pale ? std::max(0.0f, (ndl + 0.35f) / 1.35f) : std::max(0.0f, ndl);
                     float nh = std::max(0.0f, dot3(n, hv));
-                    float fres = std::pow(1.0f - std::max(0.0f, dot3(n, eye)), 3.0f);
-                    float gl = 1.0f - 0.45f * wear * vnoise(x * 0.4f, y * 0.4f, seed);    /* (worn: less glossy) */
-                    float spec = (0.55f * std::pow(nh, 70.0f) + 0.12f * std::pow(nh, 12.0f)) * gl + (dark ? 0.16f : 0.08f) * fres;
-                    float shade = 0.28f + 0.85f * diff;
-                    /* (a light colour lets light into itself a little: softer in its shadow) */
-                    if (!dark) shade = 0.4f + 0.7f * diff;
-                    float a0 = al[0] + (0.5f - al[0]) * fade, a1 = al[1] + (0.5f - al[1]) * fade, a2 = (al[2] + (0.5f - al[2]) * fade) * (1.0f - yellow * 2.2f);
-                    a1 *= 1.0f - yellow * 0.4f;
-                    /* (grime in the grip end, where fingers don't reach) */
-                    float grime = smooth(0.6f, 1.0f, (y - TOP) / (BOT - TOP)) * 0.12f * (0.4f + wear);
-                    float r = a0 * (1 + tint) * shade * (1 - grime) + spec, g2 = a1 * (1 + tint) * shade * (1 - grime) + spec * 0.97f, b2 = a2 * (1 + tint) * shade * (1 - grime) + spec * 0.92f;
-                    /* the parting line of the mould, faint */
-                    if (std::abs(x) < 0.25f && y > TOP + 4) { r *= 0.96f; g2 *= 0.96f; b2 *= 0.96f; }
+                    float nv = std::max(0.0f, dot3(n, eye));
+                    float fres = 0.04f + 0.96f * std::pow(1.0f - nv, 5.0f);
+                    /* rubbed matt where thumbs push (the middle), glossy elsewhere */
+                    float rub = wear * (1.0f - smooth(2.0f, 9.0f, std::sqrt(x * x + y * y))) * 0.7f;
+                    float gl = gloss0 * (1.0f - rub) * (1.0f - 0.3f * wear * vnoise(x * 0.5f, y * 0.5f, seed + 3));
+                    float spec = gl * (0.55f * std::pow(nh, 140.0f) + 0.12f * std::pow(nh, 18.0f)) + (0.25f + 0.2f * (1 - rub)) * fres;
+                    /* the ceiling in its crown: a soft band along the top */
+                    float env = (dark ? 0.08f : 0.05f) * smooth(0.55f, 0.95f, n.z) * (1.0f - std::abs(n.x) * 0.8f) * gl;
+                    /* the lamp, mirrored softly in its flat top (only where the gloss survives) */
+                    {
+                        float rx = x - l.x * 9.0f, ry = y - l.y * 11.0f;
+                        env += (dark ? 0.16f : 0.11f) * gl * smooth(0.9f, 0.99f, n.z) * std::exp(-(rx * rx / 22.0f + ry * ry / 40.0f));
+                    }
+                    float ao = 0.6f + 0.4f * smooth(0.3f, 0.9f, h0 / HGT);
+                    float yf = 1.0f - yellow * 2.4f;
+                    float a0 = al[0] + (0.5f - al[0]) * fade, a1 = (al[1] + (0.5f - al[1]) * fade) * (1.0f - yellow * 0.5f), a2 = (al[2] + (0.5f - al[2]) * fade) * yf;
+                    float light = (dark ? 0.35f : 0.3f) + 0.85f * diff;
+                    float r = a0 * (1 + tint) * light * ao + spec + env, g2 = a1 * (1 + tint) * light * ao + spec * 0.98f + env,
+                          b2 = a2 * (1 + tint) * light * ao + spec * 0.94f + env;
                     cr += r; cg += g2; cb += b2; cov += 1.0f;
                 }
             if (cov <= 0) continue;
@@ -427,38 +435,45 @@ Image cap(CapColour c, juce::uint32 seed, float scale, float px0, float py0)
         juce::Graphics g(img);
         g.addTransform(juce::AffineTransform::scale(scale));
         juce::Path body;
-        body.addRoundedRectangle(CAP_W * 0.5f - A, TOP, A * 2, BOT - TOP, A * 0.95f);
-        g.reduceClipRegion(body, juce::AffineTransform::rotation(-tilt, CAP_W * 0.5f, 20.0f));
-        /* scuffs: fine scratches in the gloss, a few, every way (more on the worn ones) */
-        int ns = (int)(wear * 4.0f);
-        for (int k = 0; k < ns; k++) {
-            float x0 = CAP_W * 0.5f + rn.bi() * 7.0f, y0 = TOP + 4.0f + rn.next() * (BOT - TOP - 8.0f), a = rn.bi() * 1.2f, len = 2.0f + rn.next() * 5.0f;
-            g.setColour(dark ? Colour(0x40d0d0d0) : Colour(0x30000000).withAlpha(0.12f + 0.12f * rn.next()));
-            g.drawLine(x0, y0, x0 + std::cos(a) * len, y0 + std::sin(a) * len, 0.18f + 0.12f * rn.next());
+        body.addRoundedRectangle(CX - A, CY - B, A * 2, B * 2, RC);
+        g.reduceClipRegion(body);
+        /* the moulded index across its middle: a fine groove, its lower lip catching the light */
+        {
+            float w = A - R * 0.6f;
+            g.setColour(Colour(0xff000000).withAlpha(dark ? 0.55f : 0.32f));
+            g.drawLine(CX - w, CY - 0.25f, CX + w, CY - 0.25f, 0.55f);
+            g.setColour(Colour(0xffffffff).withAlpha(dark ? 0.14f : 0.22f));
+            g.drawLine(CX - w, CY + 0.45f, CX + w, CY + 0.45f, 0.35f);
         }
-        /* a chip out of the dome's edge on a few: a dull, rough little bite */
-        if (rn.next() > 0.82f) {
+        /* scuffs: fine scratches in the gloss, a few (more on the worn ones) */
+        int ns = (int)(wear * 5.0f);
+        for (int k = 0; k < ns; k++) {
+            float x0 = CX + rn.bi() * 7.0f, y0 = CY + rn.bi() * (B - 4.0f), a = rn.bi() * 1.4f, len = 1.5f + rn.next() * 5.0f;
+            g.setColour(dark ? Colour(0xffd0d0d0).withAlpha(0.12f + 0.15f * rn.next()) : Colour(0xff000000).withAlpha(0.07f + 0.08f * rn.next()));
+            g.drawLine(x0, y0, x0 + std::cos(a) * len, y0 + std::sin(a) * len, 0.15f + 0.1f * rn.next());
+        }
+        /* a chip out of an edge on a few: a dull little bite, its broken face lighter */
+        if (rn.next() > 0.85f) {
             float side = rn.next() > 0.5f ? 1.0f : -1.0f;
-            float cx = CAP_W * 0.5f + side * (A - 1.2f), cy = TOP + A * (0.7f + 0.5f * rn.next());
+            float cx = CX + side * (A - 1.0f), cy = CY + rn.bi() * (B - 5.0f);
             juce::Path bite;
-            for (int i = 0; i < 9; i++) {
-                float a = (float)i / 9.0f * 2 * PI, rr = 1.4f + 0.7f * rn.next();
-                juce::Point<float> q(cx + std::cos(a) * rr, cy + std::sin(a) * rr * 1.3f);
+            for (int i = 0; i < 10; i++) {
+                float a = (float)i / 10.0f * 2 * PI, rr = 1.2f + 0.6f * rn.next();
+                juce::Point<float> q(cx + std::cos(a) * rr, cy + std::sin(a) * rr * 1.4f);
                 if (!i) bite.startNewSubPath(q); else bite.lineTo(q);
             }
             bite.closeSubPath();
-            g.setColour(dark ? Colour(0xff2a2a2c) : Colour::fromFloatRGBA(al[0] * 0.7f, al[1] * 0.7f, al[2] * 0.7f, 1.0f)); g.fillPath(bite);
-            g.setColour(Colour(0x50000000)); g.strokePath(bite, juce::PathStrokeType(0.3f));
+            g.setColour(dark ? Colour(0xff2c2c2e) : Colour::fromFloatRGBA(al[0] * 0.75f + 0.05f, al[1] * 0.75f + 0.05f, al[2] * 0.75f + 0.05f, 1.0f)); g.fillPath(bite);
+            g.setColour(Colour(0x40000000)); g.strokePath(bite, juce::PathStrokeType(0.25f));
         }
-        if (rn.next() > 0.4f) {
-            float x = CAP_W * 0.5f + rn.bi() * 5.0f, y = TOP + 6.0f + rn.next() * 18.0f;
-            g.setColour(dark ? Colour(0x80c8c8c4) : Colour(0x50303030)); g.fillEllipse(x, y, 0.35f + rn.next() * 0.45f, 0.3f + rn.next() * 0.35f);
+        if (rn.next() > 0.45f) {
+            float x = CX + rn.bi() * 6.0f, y = CY + rn.bi() * 10.0f;
+            g.setColour(dark ? Colour(0x90c8c8c4) : Colour(0x40303030)); g.fillEllipse(x, y, 0.3f + rn.next() * 0.4f, 0.28f + rn.next() * 0.3f);
         }
-        if (rn.next() > 0.7f) {
-            /* a fibre caught on it */
-            float x = CAP_W * 0.5f + rn.bi() * 4.0f, y = TOP + 8.0f + rn.next() * 14.0f, a = rn.bi() * 2.0f;
+        if (rn.next() > 0.75f) {
+            float x = CX + rn.bi() * 5.0f, y = CY + rn.bi() * 9.0f, a = rn.bi() * 2.0f;
             juce::Path f; f.startNewSubPath(x, y); f.quadraticTo(x + 2.0f, y + rn.bi() * 1.5f, x + std::cos(a) * 4.0f, y + std::sin(a) * 4.0f);
-            g.setColour(Colour(0x40b8b4ac)); g.strokePath(f, juce::PathStrokeType(0.15f));
+            g.setColour(dark ? Colour(0x50b8b4ac) : Colour(0x30404040)); g.strokePath(f, juce::PathStrokeType(0.13f));
         }
     }
     cache()[key] = img;
@@ -476,9 +491,9 @@ Image bareStem(juce::uint32 seed, float scale, float px, float py)
     g.addTransform(juce::AffineTransform::scale(scale));
     /* the blade: a flat steel tab standing out of the slot, a hair bent; a hole near its top (where the cap clipped on);
        its edges bright where the lamp is, scratched, a burr of plastic still on it */
-    float bend = rn.bi() * 0.06f;
+    float bend = 0.0f;
     g.addTransform(juce::AffineTransform::rotation(bend, CAP_FX, CAP_FY));
-    juce::Rectangle<float> blade(CAP_FX - 4.5f, 14.0f, 9.0f, CAP_FY - 14.0f + 1.0f);
+    juce::Rectangle<float> blade(CAP_FX - 4.5f, CAP_FY - 12.0f, 9.0f, 20.0f);
     for (int i = 0; i < 6; i++) {
         float t = (float)i / 5.0f;
         g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.1f * (1 - t)));
@@ -493,8 +508,8 @@ Image bareStem(juce::uint32 seed, float scale, float px, float py)
         g.setColour(rn.next() > 0.5f ? Colour(0x28ffffff) : Colour(0x22000000));
         g.drawLine(x, blade.getY() + 1, x + rn.bi() * 0.3f, blade.getBottom() - 1, 0.25f);
     }
-    g.setColour(Colour(0xff0d0d0e)); g.fillEllipse(CAP_FX - 1.8f, 18.0f, 3.6f, 3.6f);
-    g.setColour(Colour(0x50ffffff)); g.drawEllipse(CAP_FX - 1.8f, 18.4f, 3.6f, 3.6f, 0.3f);
+    g.setColour(Colour(0xff0d0d0e)); g.fillEllipse(CAP_FX - 1.8f, CAP_FY - 8.0f, 3.6f, 3.6f);
+    g.setColour(Colour(0x50ffffff)); g.drawEllipse(CAP_FX - 1.8f, CAP_FY - 7.6f, 3.6f, 3.6f, 0.3f);
     /* the lamp along its edge, the top corner rounded and worn */
     V3 l = norm3({ LAMP.lx - px, LAMP.ly - py, LAMP.lz });
     g.setColour(Colour(0xfffff8ee).withAlpha(0.25f + 0.4f * std::max(0.0f, l.x)));
@@ -503,7 +518,7 @@ Image bareStem(juce::uint32 seed, float scale, float px, float py)
     /* a bit of the broken cap still clinging to it */
     if (rn.next() > 0.3f) {
         juce::Path burr;
-        float bx = blade.getX() + (rn.next() > 0.5f ? 0.0f : blade.getWidth() - 3.0f), by = 15.0f + rn.next() * 4.0f;
+        float bx = blade.getX() + (rn.next() > 0.5f ? 0.0f : blade.getWidth() - 3.0f), by = blade.getY() + 1.0f + rn.next() * 4.0f;
         burr.startNewSubPath(bx, by); burr.lineTo(bx + 3.0f, by + 0.6f); burr.lineTo(bx + 2.2f, by + 3.2f); burr.lineTo(bx + 0.4f, by + 2.4f); burr.closeSubPath();
         g.setColour(Colour(0xff1b1b1c)); g.fillPath(burr);
     }

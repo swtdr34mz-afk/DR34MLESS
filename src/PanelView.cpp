@@ -80,7 +80,8 @@ CsSlider::CsSlider(Shell &s, std::function<int()> t, juce::String l, int c, floa
     : Control(s, std::move(t), std::move(l)), colour(c), len(trackLen), variant(hashOf(label, 0, 0)) {}
 juce::Rectangle<float> CsSlider::track() const { return { (float)getWidth() * 0.5f - 3.5f, TOP, 7.0f, len }; }
 float CsSlider::panelPos() const { float f = norm(); return dd_param_info(index())->top_min ? 1.0f - f : f; }
-float CsSlider::posOf(float f) const { return TOP + len - f * len; }
+/* (the cap's centre travels the slot but for its ends: it stops where its body meets them) */
+float CsSlider::posOf(float f) const { return TOP + INSET + (len - 2 * INSET) * (1.0f - f); }
 void CsSlider::paint(juce::Graphics &g)
 {
     auto t = track();
@@ -294,7 +295,7 @@ CsSlider *PanelView::slider(std::function<int()> t, const juce::String &label, f
 {
     auto *s = new CsSlider(shell, std::move(t), label, colour, len);
     owned.emplace_back(s); addAndMakeVisible(s); sliders.push_back(s); controls.push_back(s);
-    s->setBounds((int)std::lround(x - 30), (int)std::lround(y - CsSlider::TOP), 60, (int)(CsSlider::TOP + len + 14));
+    s->setBounds((int)std::lround(x - 30), (int)std::lround(y - CsSlider::TOP), 60, (int)(CsSlider::TOP + len + 34));
     const dd_param_t *d = dd_param_info(s->index());
     juce::String tp = top.isNotEmpty() ? top : juce::String(d->top ? d->top : "");
     juce::String bt = bottom.isNotEmpty() ? bottom : juce::String(d->bottom ? d->bottom : "");
@@ -721,6 +722,7 @@ void PanelView::paintFace(juce::Graphics &g)
     for (auto *s : sliders) {
         auto t = s->track().translated((float)s->getX(), (float)s->getY());
         dd_art::slot(g, t.expanded(1.0f, 5.0f));
+        t = t.reduced(0.0f, CsSlider::INSET);
         const dd_param_t *d = dd_param_info(s->index());
         g.setColour(C_PRINT.withAlpha(0.7f));
         if (d->kind == PK_CHOICE) {
@@ -739,7 +741,7 @@ void PanelView::paintFace(juce::Graphics &g)
         }
     }
     for (auto &dt : detents) {
-        auto t = dt.s->track().translated((float)dt.s->getX(), (float)dt.s->getY());
+        auto t = dt.s->track().translated((float)dt.s->getX(), (float)dt.s->getY()).reduced(0.0f, CsSlider::INSET);
         int n = (int)dt.names.size();
         const dd_param_t *d = dd_param_info(dt.s->index());
         for (int i = 0; i < n; i++) {
