@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.1
+
+- New slider caps: upright and square on their slots like the real ones - flat-topped moulded blocks with rounded
+  edges and an index groove, lit by the lamp (soft shadow, a partial reflection in the gloss), each one a little
+  different (yellowed, faded, rubbed matt, scuffed, now and then a chip). The caps stop short of the slot ends, so
+  they no longer cover the printed values.
+
 ## 0.1.0
 
 - First version: 8 voices, two layers each (VCO with PWM, saw, noise, sine; HPF + LPF; the CS-80 filter envelope
