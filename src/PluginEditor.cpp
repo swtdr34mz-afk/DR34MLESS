@@ -287,12 +287,21 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     setResizeLimits((int)(Shell::W * 0.35f), (int)(Shell::H * 0.35f), (int)(Shell::W * 1.3f), (int)(Shell::H * 1.3f));
     ready = true;
     setSize((int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s));
+    addAndMakeVisible(help);
+    help.place(0.86f, 0.855f, 0.012f);
+    tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
+        juce::ignoreUnused(c, pt);
+        swtd::Found f;
+        if (auto *k = dynamic_cast<dd_ui::Control *>(&c)) { int i = k->index(); if (i >= 0 && i < (int)proc.getParameters().size()) f.param = proc.param(i); f.label = k->label; }
+        return f;
+    });
 }
 
 DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiScale.load(), proc.uiView.load()); }
 
 void DdEditor::resized()
 {
+    help.place(0.86f, 0.855f, 0.012f);
     float s = (float)getWidth() / (float)Shell::W;
     zoom.resized();   /* (the shell's scale, or the zoomed section's) */
     if (ready) proc.uiScale.store(s);

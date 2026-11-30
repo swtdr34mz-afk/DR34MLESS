@@ -13,6 +13,7 @@
  * Every control: drag (Shift: fine), double-click (its default), the wheel; right-click: the host's own menu for it
  * (MIDI learn, automation). */
 #pragma once
+#include "TipsText.h"
 #include "PluginProcessor.h"
 #include <thread>
 #include <atomic>
@@ -356,5 +357,8 @@ private:
     dd_ui::Shell shell;
     szoom::Driver zoom{*this, shell, (float)dd_ui::Shell::W, (float)dd_ui::Shell::H, juce::Colour(0xffd23a2a), juce::Colour(0xffeeeeea)};   /* (the section zoom) */
     bool ready = false;
+    /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
+    swtd::Tips tips { this, "dr34mless", kTips };
+    swtd::HelpButton help { "dr34mless" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DdEditor)
 };
