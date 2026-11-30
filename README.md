@@ -49,6 +49,7 @@ Zwei Ansichten im selben Fenster:
 - **Regler:** ziehen (Shift: fein), Doppelklick: Grundwert, Mausrad. **Rechtsklick:** das Menü der DAW für diesen
   Parameter (MIDI Learn, Automation …). **CC 74** verschiebt die Helligkeit um die Reglerstellung herum, ohne sie
   festzuhalten. Mod-Rad (Ziel im Menü), Pitchbend, Sustain (CC 64, mit der SUSTAIN-Zeit).
+- **Tooltips:** mit der Maus über einem Regler stehen bleiben: sein Name und eine Zeile, was er tut. Das **?** öffnet das Handbuch und schaltet die Tooltips aus und wieder an (für alle swtdr34mz-Plugins).
 - **Patches:** die Werks-Patches (die Blade-Runner-Klänge zuerst), eigene über WRITE nach Dokumente/DR34MLESS/Patches.
 
 ## Die Blade-Runner-Patches
