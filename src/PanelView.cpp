@@ -283,6 +283,10 @@ PanelView::PanelView(Shell &s) : oled(s), shell(s)
 {
     setSize(Shell::W, Shell::H);
     build();
+    /* PHONE: the phone remote's QR code, in the expander beside STUDIO VIEW (in the studio: MENU > PHONE REMOTE) */
+    phone = shell.proc.remote.makeButton(juce::Colour(0xffdedfe0), juce::Colour(0xff1c1d20));
+    phone->setBounds(1975, 1120, 110, 30);
+    addAndMakeVisible(*phone);
     tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
 }
 PanelView::~PanelView()

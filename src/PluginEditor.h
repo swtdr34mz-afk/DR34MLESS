@@ -160,6 +160,7 @@ public:
     Oled oled;
     std::vector<Control *> controls;
 private:
+    std::unique_ptr<juce::Component> phone;          /* PHONE: the phone remote's QR code */
     std::vector<szoom::Section> topSections;          /* (VCO, VCF, VCA, TOUCH RESPONSE: both rows)*/
     Shell &shell;
     std::vector<std::unique_ptr<juce::Component>> owned;

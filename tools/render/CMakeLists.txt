@@ -15,7 +15,7 @@ else()
     FetchContent_MakeAvailable(juce)
 endif()
 set(R ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-set(SRCS ${R}/src/PluginProcessor.cpp ${R}/src/PluginEditor.cpp ${R}/src/PanelView.cpp ${R}/src/StudioView.cpp ${R}/src/Art.cpp
+set(SRCS ${R}/swtd-remote/SwtdRemote.cpp ${R}/src/PluginProcessor.cpp ${R}/src/PluginEditor.cpp ${R}/src/PanelView.cpp ${R}/src/StudioView.cpp ${R}/src/Art.cpp
     ${R}/dsp/dd.c ${R}/dsp/params.c ${R}/dsp/params_data.c ${R}/dsp/presets.c ${R}/dsp/fx.c)
 juce_add_binary_data(DDRenderData SOURCES
     ${R}/fonts/BarlowCondensed-SemiBold.ttf ${R}/fonts/BarlowCondensed-Bold.ttf ${R}/fonts/BarlowCondensed-Medium.ttf
@@ -26,19 +26,19 @@ set(DEFS JucePlugin_Name="DR34MLESS" JucePlugin_IsSynth=1 JucePlugin_WantsMidiIn
     JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XSHM=0 JUCE_USE_XRENDER=0 JUCE_USE_XCURSOR=0 JUCE_MODAL_LOOPS_PERMITTED=0)
 juce_add_console_app(dd_render PRODUCT_NAME "dd_render")
 target_sources(dd_render PRIVATE render.cpp ${SRCS})
-target_include_directories(dd_render PRIVATE ${R}/dsp ${R}/src)
+target_include_directories(dd_render PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)
 target_compile_definitions(dd_render PRIVATE ${DEFS})
 target_link_libraries(dd_render PRIVATE DDRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)
 
 juce_add_console_app(dd_ui_test PRODUCT_NAME "dd_ui_test")
 target_sources(dd_ui_test PRIVATE ui_test.cpp ${SRCS})
-target_include_directories(dd_ui_test PRIVATE ${R}/dsp ${R}/src)
+target_include_directories(dd_ui_test PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)
 target_compile_definitions(dd_ui_test PRIVATE ${DEFS})
 target_link_libraries(dd_ui_test PRIVATE DDRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)
 
 # the plugin as a host plays it: every factory patch through the processor (parameters, MIDI, blocks)
 juce_add_console_app(dd_play_test PRODUCT_NAME "dd_play_test")
 target_sources(dd_play_test PRIVATE play_test.cpp ${SRCS})
-target_include_directories(dd_play_test PRIVATE ${R}/dsp ${R}/src)
+target_include_directories(dd_play_test PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)
 target_compile_definitions(dd_play_test PRIVATE ${DEFS})
 target_link_libraries(dd_play_test PRIVATE DDRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)
