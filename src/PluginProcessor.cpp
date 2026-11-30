@@ -50,7 +50,39 @@ DdProcessor::DdProcessor()
     uiScale.store(lastScale());
     uiView.store(lastView());
     loadUserPresets();
+    setupRemote();
 }
+
+/* the phone remote: both layers' filters, envelopes and levels, the master section (LFO, brilliance, resonance,
+ * ring mod, chorus, tremolo, SPACE), portamento, ALL OFF and the presets (< >) */
+void DdProcessor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    for (int l = 0; l < DD_NLAYER; l++) {
+        const juce::String g = l == 0 ? "LAYER I" : "LAYER II";
+        for (auto [p, label] : {std::pair{(int)LP_LPF, "LPF"}, {(int)LP_RESL, "LPF Reso"}, {(int)LP_HPF, "HPF"}, {(int)LP_RESH, "HPF Reso"},
+                                {(int)LP_IL, "Init Level"}, {(int)LP_AL, "Attack Level"}, {(int)LP_FA, "F Attack"}, {(int)LP_FD, "F Decay"},
+                                {(int)LP_FR, "F Release"}, {(int)LP_A, "A Attack"}, {(int)LP_D, "A Decay"}, {(int)LP_S, "A Sustain"},
+                                {(int)LP_R, "A Release"}, {(int)LP_LEVEL, "Level"}})
+            remote.addParam(paramId(LP(l, p)), label, g);
+    }
+    for (auto [p, label] : {std::pair{(int)P_MIX, "Mix I / II"}, {(int)P_BRIL, "Brilliance"}, {(int)P_RESO, "Resonance"}, {(int)P_DETUNE, "Detune"},
+                            {(int)P_LFO_SPEED, "LFO Speed"}, {(int)P_LFO_VCO, "LFO > VCO"}, {(int)P_LFO_VCF, "LFO > VCF"}, {(int)P_LFO_VCA, "LFO > VCA"},
+                            {(int)P_PORTA, "Portamento"}, {(int)P_VOLUME, "Volume"}})
+        remote.addParam(paramId(p), label, "MASTER");
+    for (auto [p, label] : {std::pair{(int)P_RING, "Ring Mod"}, {(int)P_CHORUS, "Chorus"}, {(int)P_TREM, "Tremolo"}, {(int)P_SPACE, "Space"},
+                            {(int)P_SP_MIX, "Space Mix"}, {(int)P_SP_DECAY, "Space Decay"}})
+        remote.addParam(paramId(p), label, "EFFECTS");
+    remote.addAction("alloff", "All Off", "MASTER", [this] { panicRequest = 1; }, K::pad);
+    remote.setPresetHooks([this](int d) {
+                              const int n = getNumPrograms();
+                              if (n > 0)
+                                  setCurrentProgram((juce::jlimit(0, n - 1, program) + d + n) % n);
+                          },
+                          [this] { return getProgramName(program); });
+    remote.start();
+}
+
 
 static juce::File settingsFile()
 {

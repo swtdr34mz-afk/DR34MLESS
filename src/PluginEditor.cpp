@@ -206,6 +206,7 @@ void Shell::settingsMenu(juce::Component *near)
     m.addItem(2, "COPY LAYER II > I");
     m.addItem(3, "WRITE PATCH ...");
     m.addItem(4, "ALL NOTES OFF");
+    m.addItem(5, juce::String("PHONE REMOTE (QR CODE) ...") + (proc.remote.isEnabled() ? "  ON" : ""));
     juce::Component::SafePointer<Shell> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(near), [self, near](int r) {
         if (self == nullptr || r <= 0) return;
@@ -214,6 +215,7 @@ void Shell::settingsMenu(juce::Component *near)
         if (r == 2) { P.copyLayer(1, 0); self->say("COPIED II > I"); return; }
         if (r == 3) { self->startWrite(near); return; }
         if (r == 4) { P.panicRequest.store(1); return; }
+        if (r == 5) { P.remote.showPanel(near != nullptr ? *near : *self.getComponent()); return; }
         int p = (r - 10000) / 64, k = (r - 10000) % 64;
         if (p < 0 || p >= DD_NPARAM) return;
         auto *par = P.param(p);

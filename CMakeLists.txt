@@ -64,10 +64,10 @@ juce_add_plugin(Dr34mless
 set(DD_FONTS fonts/BarlowCondensed-SemiBold.ttf fonts/BarlowCondensed-Bold.ttf fonts/BarlowCondensed-Medium.ttf fonts/AnonymousPro-Bold.ttf res/swtdr34mz-tag.png)
 juce_add_binary_data(DDData SOURCES ${DD_FONTS})
 
-set(DD_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/PanelView.cpp src/StudioView.cpp src/Art.cpp
+set(DD_SOURCES swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/PanelView.cpp src/StudioView.cpp src/Art.cpp
     dsp/dd.c dsp/params.c dsp/params_data.c dsp/presets.c dsp/fx.c)
 target_sources(Dr34mless PRIVATE ${DD_SOURCES})
-target_include_directories(Dr34mless PRIVATE dsp src)
+target_include_directories(Dr34mless PRIVATE dsp src swtd-remote)
 
 target_compile_definitions(Dr34mless PUBLIC
     JUCE_WEB_BROWSER=0

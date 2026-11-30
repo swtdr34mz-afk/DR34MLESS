@@ -58,6 +58,12 @@ aus dem gebaut, was über seinen Klang bekannt ist (die zwei Layer, der Bandpass
 Anschlag und vor allem Druck auf Helligkeit und Lautstärke, das Vibrato über den Druck, die Ribbon-Slides, der lange
 dunkle Hall des Lexicon 224) – und nach Gehör. Am besten mit Aftertouch spielen (oder PRESSURE FROM: SWELL).
 
+## Phone remote
+
+**PHONE** (in the expander, beside STUDIO VIEW; in the studio view: MENU > PHONE REMOTE): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets both layers' filters, envelopes and levels, the master section (mix I / II, brilliance, resonance, detune, LFO, portamento, volume), ring mod, chorus, tremolo, SPACE, ALL OFF and the presets (< >).
+Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
+private networks.
+
 ## Building
 
     cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
