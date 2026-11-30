@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.1
+<!-- no-announce -->
+Fix: the phone remote connects at once - a phone browser's spare connections no longer hold it up, so no more scanning the QR code twice. The PHONE panel now says that Windows and the phone each ask once about network access.
+
 ## 0.2.0
 New: PHONE REMOTE. Click PHONE in the expander (studio view: MENU > PHONE REMOTE), switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets both layers' filters, envelopes and levels, the master section, ring mod, chorus, tremolo, SPACE, ALL OFF and the presets - nothing to install. Windows may ask once about network access: allow it for private networks.
 New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.
