@@ -63,6 +63,7 @@ dunkle Hall des Lexicon 224) – und nach Gehör. Am besten mit Aftertouch spiel
 **PHONE** (in the expander, beside STUDIO VIEW; in the studio view: MENU > PHONE REMOTE): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets both layers' filters, envelopes and levels, the master section (mix I / II, brilliance, resonance, detune, LFO, portamento, volume), ring mod, chorus, tremolo, SPACE, ALL OFF and the presets (< >).
 Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
 private networks.
+**EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).
 
 ## Building
 
