@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
 /* STUDIO: the same synth, made for a mouse - and for the night it was made for. Behind smoked glass the city: haze lit
- * amber from the left and cold cyan from the right, towers with their windows, a pyramid far off, rain, the grain of
+ * amber from the left and cold cyan from the right, towers with their windows, more far off in the haze, rain, the grain of
  * film. On the glass the instrument, its parts in panels with HUD corners: the filters and the envelopes on phosphor
  * screens (a fine grid, scan lines, each curve glowing), knobs machined round a dark glass centre with a light that
  * runs round their scale, the live signal on its own screen, the voices as eight lamps, the ribbon along the bottom.
@@ -10,9 +10,9 @@
  * What it does: one layer at a time (LAYER I, LAYER II) or both together (I + II: every layer control moves both,
  * each keeping its distance - the second layer's place a thin inner ring). The filters as a curve (drag a point
  * sideways for the cutoff, up and down for the resonance; the amber band: where the filter envelope takes them), the
- * CS-80's filter envelope and the VCA's ADSR as shapes to drag, the touch response as one matrix, SWELL, the sub
+ * IL/AL filter envelope and the VCA's ADSR as shapes to drag, the touch response as one matrix, SWELL, the sub
  * oscillator, the glide; on the right the five knobs one plays with and the expander; the RIBBON (touch anywhere and
- * slide: the CS-80's way). */
+ * slide: the old ribbons' way). */
 #include "PluginEditor.h"
 #include "curves.h"
 #include <cmath>
@@ -211,22 +211,15 @@ juce::Image makeBackdrop(float s)
             x += w + r2.nextFloat() * 30;
         }
     };
-    {
-        /* the pyramid, far off, its tiers lit */
-        juce::Path pyr; pyr.addTriangle(380, 1240, 760, 760, 1140, 1240);
-        g.setColour(Colour(0xff0b0f16)); g.fillPath(pyr);
-        for (float y = 790; y < 1240; y += 14.0f) {
-            float half = (y - 760) / 480.0f * 380.0f;
-            g.setColour(Colour(0xffffb35c).withAlpha(0.05f + 0.06f * rn.nextFloat()));
-            g.drawLine(760 - half + 6, y, 760 + half - 6, y, 0.8f);
-        }
-        g.setColour(Colour(0x30ffd8a0)); g.drawLine(760, 760, 1140, 1240, 1.0f);
-    }
+    /* far off, through the haze: a third row of towers, barely there */
+    towers(1180, 860, Colour(0xff0c1018), 0.03f, 37);
     towers(1260, 620, Colour(0xff070a10), 0.05f, 11);
     towers(1300, 380, Colour(0xff05070b), 0.08f, 23);
-    for (auto fx : { 120.0f, 230.0f }) {
-        juce::ColourGradient f(Colour(0x60ffb050), fx, 860, Colour(0x00ff5010), fx, 760, false);
-        g.setGradientFill(f); g.fillEllipse(fx - 14, 760, 28, 110);
+    /* the warning lights on the roofs */
+    for (auto p : { juce::Point<float>(1418, 640), juce::Point<float>(1890, 690), juce::Point<float>(2210, 610) }) {
+        juce::ColourGradient f(Colour(0x70ff4a3a), p.x, p.y, Colour(0x00ff4a3a), p.x + 10, p.y, true);
+        g.setGradientFill(f); g.fillEllipse(p.x - 10, p.y - 10, 20, 20);
+        g.setColour(Colour(0xffff6a50)); g.fillEllipse(p.x - 1.5f, p.y - 1.5f, 3, 3);
     }
     for (int k = 0; k < 2600; k++) {
         float x = rn.nextFloat() * (float)(W + 200) - 100, y = rn.nextFloat() * (float)H, len = 18 + rn.nextFloat() * 50;
@@ -758,7 +751,7 @@ void Ribbon::mouseDown(const juce::MouseEvent &e)
 void Ribbon::mouseDrag(const juce::MouseEvent &e)
 {
     if (e.mods.isPopupMenu()) return;
-    /* (the CS-80's: where one first touches is the note; sliding away bends it) */
+    /* (the old ribbons' way: where one first touches is the note; sliding away bends it) */
     shell.proc.setValue(P_RIBBON, juce::jlimit(0.0f, 1.0f, startV + (e.position.x - startX) / ((float)getWidth() - 320.0f)));
     repaint();
 }
@@ -930,7 +923,7 @@ void StudioView::build()
         sc->setBounds(2104, 158, 256, 160);
         scope = sc;
         float x2 = 2232;
-        choice(G(P_SPACE), {}, { "SPACE 224" }, { 2116, 336, 232, 44 }, C_FX);
+        choice(G(P_SPACE), {}, { "SPACE" }, { 2116, 336, 232, 44 }, C_FX);
         knob(G(P_SP_SIZE), "SIZE", x2 - 58, 432, 44, C_FX, false);
         knob(G(P_SP_DECAY), "DECAY", x2 + 58, 432, 44, C_FX, false);
         knob(G(P_SP_DAMP), "DAMP", x2 - 58, 540, 44, C_FX, false);

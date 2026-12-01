@@ -1,11 +1,11 @@
 # DR34MLESS
 
-An 8-voice synthesizer by **swtdr34mz**, after the Black Corporation Deckard's Dream MKII (itself after the Yamaha
-CS-80, the Blade Runner synth): every voice two complete synths, LAYER I and LAYER II - a VCO (pulse with its own PWM,
-saw, noise, a sine past the filters), a 12 dB high-pass and low-pass in series, the CS-80's filter envelope (IL, AL,
-A, D, R), a VCA with its ADSR, velocity and pressure on brilliance and level for each layer - then the master section
-(PITCH, DETUNE CH II, FEET, the SUB OSCILLATOR, MIX / BRIL. / RESO., TOUCH RESPONSE, KEYBOARD CONTROL, PORT/GLISS,
-SUSTAIN I / II), the expander (ring modulator, chorus, tremolo) and SPACE, a long dark hall after the Lexicon 224.
+An 8-voice dual-layer synthesizer by **swtdr34mz**, in a night-city chassis of its own: every voice two complete
+synths, LAYER I and LAYER II - a VCO (pulse with its own PWM, saw, noise, a sine past the filters), a 12 dB high-pass
+and low-pass in series, the IL/AL filter envelope (IL, AL, A, D, R), a VCA with its ADSR, velocity and pressure on
+brilliance and level for each layer - then the master section (PITCH, DETUNE II, FEET, the SUB OSCILLATOR, BALANCE,
+TOUCH RESPONSE, KEYBOARD CONTROL, GLIDE & SUSTAIN), the effects (ring modulator, chorus, tremolo) and SPACE, a long
+dark hall.
 VST3 for Windows, VST3 / AU for the Mac, VST3 / LV2 for Linux.
 
 ![DR34MLESS - the panel](docs/panel.png)
@@ -31,18 +31,17 @@ VST3 for Windows, VST3 / AU for the Mac, VST3 / LV2 for Linux.
 
 Zwei Ansichten im selben Fenster:
 
-- **PANEL** – das MKII wie es ist: oben die beiden Layer (VCO, VCF, VCA, TOUCH RESPONSE), darunter die Master-Reihe,
-  rechts der TONE SELECTOR mit dem OLED und VOLUME. Darunter der **EXPANDER** (Ring-Modulator, Chorus, Tremolo,
-  SPACE 224, die Druck-Quelle, Ribbon). Die Knöpfe unter dem OLED: **UP / DOWN** nächster / voriger Patch,
-  **ENTER** die Patch-Liste, **CANCEL** das Menü (Stimmen, Zeiten, Mod-Rad, Bend …), **SHIFT** speichert (WRITE),
-  **PANEL** lädt INIT. Ein Klick aufs OLED: die Liste; Mausrad drüber: blättern. **STUDIO VIEW** (rechts unten)
-  schaltet um.
+- **PANEL** – das Instrument: oben die beiden Layer (VCO, VCF, VCA, TOUCH; Layer I bernstein, Layer II cyan),
+  darunter links PROGRAM mit dem Display, VOLUME, PHONES, POWER und die Master-Reihe, ganz unten die Effekte
+  (Ring-Modulator, Chorus, Tremolo, SPACE, die Druck-Quelle, Ribbon). Die Tasten unter dem Display: **NEXT / PREV**
+  nächster / voriger Patch, **LIST** die Patch-Liste, **MENU** das Menü (Stimmen, Zeiten, Mod-Rad, Bend …),
+  **WRITE** speichert, **INIT** lädt INIT. Ein Klick aufs Display: die Liste; Mausrad drüber: blättern.
+  **STUDIO VIEW** (rechts unten) schaltet um.
 - **STUDIO** – für die Maus: oben **LAYER I / LAYER II / I + II** (bei I + II bewegt jeder Regler beide Layer, ihr
   Abstand bleibt), die Filter als Kurve (Punkt H / L seitlich ziehen: Cutoff, hoch / runter: Resonanz; das gelbe Band
   zeigt, wohin die Hüllkurve den Filter nimmt), die Filter-Hüllkurve und die VCA-Hüllkurve zum Ziehen, die
   **Touch-Matrix** (Anschlag und Druck gegen Helligkeit, Lautstärke, Bend, LFO-Tempo, Vibrato, Wah), Sub-Oszillator,
-  Glide; rechts die fünf großen Regler und der Expander; unten das **RIBBON** (irgendwo anfassen und ziehen – wie am
-  CS-80). **PANEL** schaltet zurück.
+  Glide; rechts die fünf großen Regler und die Effekte; unten das **RIBBON** (irgendwo anfassen und ziehen). **PANEL** schaltet zurück.
 - **Druck (Aftertouch):** PRESSURE FROM: **CHANNEL** (Kanal-Aftertouch auf alle gehaltenen Noten), **LAST** (nur die
   neueste Note), **SWELL** (für Keyboards ohne Aftertouch: der Druck baut sich auf, je länger man die Taste hält –
   TIME und DEPTH einstellbar) oder **MPE**. Polyphoner Aftertouch wird immer erkannt.
@@ -50,18 +49,18 @@ Zwei Ansichten im selben Fenster:
   Parameter (MIDI Learn, Automation …). **CC 74** verschiebt die Helligkeit um die Reglerstellung herum, ohne sie
   festzuhalten. Mod-Rad (Ziel im Menü), Pitchbend, Sustain (CC 64, mit der SUSTAIN-Zeit).
 - **Tooltips:** mit der Maus über einem Regler stehen bleiben: sein Name und eine Zeile, was er tut. Das **?** öffnet das Handbuch und schaltet die Tooltips aus und wieder an (für alle swtdr34mz-Plugins).
-- **Patches:** die Werks-Patches (die Blade-Runner-Klänge zuerst), eigene über WRITE nach Dokumente/DR34MLESS/Patches.
+- **Patches:** die Werks-Patches (die NIGHT-CITY-Klänge zuerst), eigene über WRITE nach Dokumente/DR34MLESS/Patches.
 
-## Die Blade-Runner-Patches
+## Die NIGHT-CITY-Patches
 
-Vangelis' eigene Einstellungen wurden nie veröffentlicht. MAIN TITLES, END TITLES, BR BLUES, TEARS IN RAIN & Co. sind
-aus dem gebaut, was über seinen Klang bekannt ist (die zwei Layer, der Bandpass aus HPF und LPF, die IL/AL-Hüllkurve,
-Anschlag und vor allem Druck auf Helligkeit und Lautstärke, das Vibrato über den Druck, die Ribbon-Slides, der lange
-dunkle Hall des Lexicon 224) – und nach Gehör. Am besten mit Aftertouch spielen (oder PRESSURE FROM: SWELL).
+NEON DUSK, HIGHRISE BRASS, RAIN BLUES, AFTERGLOW & Co. sind eigene Klänge, gebaut um das, wofür die großen
+Zwei-Layer-Polysynths geliebt werden: die zwei Layer, der Bandpass aus HPF und LPF, die IL/AL-Hüllkurve, Anschlag und
+vor allem Druck auf Helligkeit und Lautstärke, das Vibrato über den Druck, die Ribbon-Slides, ein langer dunkler Hall.
+Am besten mit Aftertouch spielen (oder PRESSURE FROM: SWELL).
 
 ## Phone remote
 
-**PHONE** (in the expander, beside STUDIO VIEW; in the studio view: MENU > PHONE REMOTE): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets both layers' filters, envelopes and levels, the master section (mix I / II, brilliance, resonance, detune, LFO, portamento, volume), ring mod, chorus, tremolo, SPACE, ALL OFF and the presets (< >).
+**PHONE** (in the effects row, beside STUDIO VIEW; in the studio view: MENU > PHONE REMOTE): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets both layers' filters, envelopes and levels, the master section (mix I / II, brilliance, resonance, detune, LFO, portamento, volume), ring mod, chorus, tremolo, SPACE, ALL OFF and the presets (< >).
 Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
 private networks.
 **EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).
@@ -77,5 +76,4 @@ JUCE 8 comes from GitHub (or `-DDD_JUCE_DIR=/path/to/JUCE`). The engine (`dsp/`)
 The factory patches are written in `tools/make_presets.py` (`python3 tools/make_presets.py > dsp/presets.c`;
 `tools/calibrate.sh` evens out their levels).
 
-Deckard's Dream is a trademark of Black Corporation, CS-80 of Yamaha; DR34MLESS is not affiliated with either.
 Fonts: Barlow Condensed, Anonymous Pro (SIL Open Font License).

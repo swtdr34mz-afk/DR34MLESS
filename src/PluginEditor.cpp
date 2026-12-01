@@ -169,7 +169,7 @@ void Shell::stepPatch(int d)
     proc.setCurrentProgram(((proc.getCurrentProgram() + d) % n + n) % n);
 }
 
-/* the settings (the Deckard's Dream's menu, and DR34MLESS's own): each a list of its values */
+/* the settings (the menu): each a list of its values */
 void Shell::settingsMenu(juce::Component *near)
 {
     juce::PopupMenu m;

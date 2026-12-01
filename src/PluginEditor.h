@@ -2,11 +2,10 @@
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
 /* DR34MLESS's two faces, one window (drawn at 2400 x 1240 units, scaled to the window):
  *
- *   PANEL    the Deckard's Dream MKII as it is: the two layers' rows of CS-80 sliders, the master row, the tone
- *            selector with its OLED, VOLUME; walnut cheeks; under it the expander (ring modulator, chorus, tremolo,
- *            SPACE, the pressure source) as a second, slimmer unit
+ *   PANEL    the instrument: the two layers' rows of sliders, the program with its display, VOLUME, the master row,
+ *            the effects (ring modulator, chorus, tremolo, SPACE, the pressure source) - one gunmetal chassis
  *   STUDIO   the same synth made for a mouse: one layer at a time (or both together, kept apart by what lies between
- *            them), the filters as a curve to take hold of, the CS-80's filter envelope and the VCA's as shapes to
+ *            them), the filters as a curve to take hold of, the IL/AL filter envelope and the VCA's as shapes to
  *            drag, the touch response as one small matrix, SWELL for keyboards without pressure, the sub oscillator,
  *            the glide; on the right five large performance knobs; along the bottom the RIBBON
  *
@@ -173,6 +172,9 @@ private:
     std::vector<Line> lines;
     struct Frame { juce::Rectangle<float> r; float corner; };
     std::vector<Frame> frames;
+    /* a section's plate: recessed into the panel, its name on a tab (vertical: down its left edge) in its colour */
+    struct Plate { juce::Rectangle<float> r; juce::Colour accent; juce::String title; bool vertical; juce::Rectangle<float> tab; };
+    std::vector<Plate> plates;
     struct Bracket { float x0, x1, y; juce::String s; bool down; };
     std::vector<Bracket> brackets;
     struct Detents { CsSlider *s; std::vector<juce::String> names; };

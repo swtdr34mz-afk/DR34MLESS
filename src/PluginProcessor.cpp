@@ -16,7 +16,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DdProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     std::vector<float> def((size_t)DD_NPARAM);
-    dd_preset_values(1, def.data());          /* (a new instance opens with MAIN TITLES) */
+    dd_preset_values(1, def.data());          /* (a new instance opens with NEON DUSK) */
     for (int i = 0; i < DD_NPARAM; i++) {
         const dd_param_t *d = dd_param_info(i);
         juce::ParameterID id{ paramId(i), 1 };

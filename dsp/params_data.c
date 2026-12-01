@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
-/* The parameters: a layer's (twice), then the master's, the menu's, the expander's, SPACE, touch and the instrument's.
- * Each: its name, kind, choices, whether the panel's slider has its least at the top (the CS-80's way: the sub
+/* The parameters: a layer's (twice), then the master's, the menu's, the effects', SPACE, touch and the instrument's.
+ * Each: its name, kind, choices, whether the panel's slider has its least at the top (the old way: the sub
  * oscillator, the touch response, the pitch, FEET), its default, the panel's printed ends. */
 #include "dd.h"
 
