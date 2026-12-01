@@ -8,6 +8,7 @@
 #pragma once
 #include <stdint.h>
 
+#define FX_NL 16                                     /* SPACE's lines */
 typedef struct {
     float sr;
     /* ring */
@@ -19,7 +20,8 @@ typedef struct {
     float *pre; int pren, prew;
     float in_lp;
     float *ap[4]; int apn[4], apw[4];
-    float *dl[8]; int dln[8], dlw[8]; float dl_lp[8]; float mod_ph[8];
+    float *dl[FX_NL]; int dln[FX_NL], dlw[FX_NL]; float dl_lp[FX_NL]; float mod_ph[FX_NL];
+    float *lap[FX_NL]; int lapn[FX_NL], lapw[FX_NL];              /* an allpass in each line's loop: density, no ringing */
     float hold_size;
     float dc_x, dc_y;
 } dd_fx_t;

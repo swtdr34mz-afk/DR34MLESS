@@ -65,7 +65,7 @@ int main(int argc, char **argv)
             for (int k = std::max(0, w - 50); k < std::min(nw, w + 51); k++) if (k != w) nb.push_back(pk[(size_t)k]);
             std::nth_element(nb.begin(), nb.begin() + (long)nb.size() / 2, nb.end());
             bool attack = false;
-            for (int a : attacks) if ((w + 1) * W > a && w * W < a + SR / 10) attack = true;
+            for (int a : attacks) if ((w + 1) * W > a && w * W < a + SR * 3 / 20) attack = true;     /* (the first 150 ms: a pluck's own shape) */
             if (!attack && pk[(size_t)w] > 3.0f * nb[nb.size() / 2] + 0.02f) { bursts++; if (bursts <= 3) std::printf("    burst at %.2f s: %.3f (around it %.3f)\n", (double)w / 100.0, pk[(size_t)w], nb[nb.size() / 2]); }
         }
         float tail = 0; for (int i = (int)out.size() - SR; i < (int)out.size(); i++) tail = std::max(tail, std::abs(out[(size_t)i]));
