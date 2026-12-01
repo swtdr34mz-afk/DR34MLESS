@@ -113,7 +113,13 @@ jobs:
         run: |
           curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
           unzip -q pluginval.zip
-          xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/Dr34mless_artefacts/Release/VST3/DR34MLESS.vst3"
+          # (pluginval itself now and then crashes on Linux runners after its last test - a segfault with every test
+          # passed; tried up to three times, a real failure fails all three)
+          for i in 1 2 3; do
+            xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/Dr34mless_artefacts/Release/VST3/DR34MLESS.vst3" && exit 0
+            echo "pluginval attempt $i failed"
+          done
+          exit 1
 
       - name: package (Windows)
         if: runner.os == 'Windows'
