@@ -16,7 +16,7 @@ using juce::Colour;
 
 namespace {
 constexpr float PI = 3.14159265f;
-constexpr float PRINT = 1.2f;   /* the panel's print, a size up from the original's (users found it too small) */
+constexpr float PRINT = 1.6f;   /* the panel's print, well up from the original's: readable on a 1080p screen (the window at ~71 %) */
 const Colour C_PRINT(0xffe8e6e0), C_COAT(0xff2a2b2e), C_EXP(0xff262729);
 constexpr float CHEEK = 70.0f, MAIN_H = 1000.0f, EXP_Y = 1012.0f;
 constexpr float ROW_LEN = 150.0f, EXP_LEN = 76.0f;
@@ -676,9 +676,16 @@ void PanelView::paintFace(juce::Graphics &g)
         /* (the print a size up from the original's, so it reads at the window's size; a name with little room beside
            it grows only as far as it fits, never smaller than the original) */
         auto font = [&](float k) { return size >= 15.0f ? F.heading(size * k) : F.label(size * k); };
-        float k = PRINT, w = juce::GlyphArrangement::getStringWidth(font(PRINT), s);
-        if (w > room) k = juce::jlimit(1.0f, PRINT, PRINT * room / w);
-        g.setFont(font(k));
+        /* (all names at the same height; one with too little room is squeezed sideways, and only below 62 % of its
+           width does it get smaller too) */
+        room = std::min(room, r.getWidth());
+        float w = juce::GlyphArrangement::getStringWidth(font(PRINT), s);
+        auto f = font(PRINT);
+        if (w > room) {
+            const float sq = room / w;
+            f = sq >= 0.62f ? f.withHorizontalScale(sq) : font(PRINT * sq / 0.62f).withHorizontalScale(0.62f);
+        }
+        g.setFont(f);
         g.setColour(Colour(0x60000000)); g.drawText(s, r.translated(-0.4f, 0.8f), j);
         g.setColour(C_PRINT.withAlpha(alpha * (0.86f + 0.12f * (float)((h >> 9) & 255) / 255.0f)));
         g.drawText(s, r, j);

@@ -1,5 +1,8 @@
 # Changes
 
+## 0.4.1
+- Larger print on the panel, easier to read, also on a 1080p screen. All names now have the same height; one with little room beside it is set a little narrower instead of smaller.
+
 ## 0.4.0
 New: the first ten patches made again, from what players love the CS-80 for - two layers a few cents apart, the HPF and LPF band that the IL/AL envelope sweeps, velocity for the bite and pressure for brightness and vibrato, the small scoop into each note. Brighter and clearer, and they sound alive without aftertouch too.
 New: SPACE is smoother - twice the lines and a diffuser in every one of them: no metallic ring, a denser, wider tail.
