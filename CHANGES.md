@@ -1,5 +1,8 @@
 # Changes
 
+## 0.4.2
+- Fix: the window no longer opens larger than your screen. A fresh install (or a size kept from a bigger screen) now opens at most about 86 % of the screen wide and 78 % high, so the title bar and the resize corner stay in reach - e.g. in Cubase. (Thanks jptoojptoo for the report!)
+
 ## 0.4.1
 - Larger print on the panel, easier to read, also on a 1080p screen. All names now have the same height; one with little room beside it is set a little narrower instead of smaller.
 
