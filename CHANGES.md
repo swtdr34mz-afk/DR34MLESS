@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.0
+New: the first ten patches made again, from what players love the CS-80 for - two layers a few cents apart, the HPF and LPF band that the IL/AL envelope sweeps, velocity for the bite and pressure for brightness and vibrato, the small scoop into each note. Brighter and clearer, and they sound alive without aftertouch too.
+New: SPACE is smoother - twice the lines and a diffuser in every one of them: no metallic ring, a denser, wider tail.
+Changed: less hall in every factory patch - shorter, darker and under the sound, as one would set it in a mix.
+
 ## 0.3.1
 <!-- no-announce -->
 Fix: the phone remote connects at once - a phone browser's spare connections no longer hold it up, so no more scanning the QR code twice. The PHONE panel now says that Windows and the phone each ask once about network access.

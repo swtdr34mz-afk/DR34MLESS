@@ -76,11 +76,14 @@ def patch(name, cat, I=None, II=None, M=None, same=False, lev=1.0):
     II2.update(II or {})
     for d in (I, II2):
         if "level" in d: d["level"] = min(1.0, d["level"] * lev)
-    PATCHES.append((name, cat, I, II2, dict(M or {})))
+    M = dict(M or {})
+    if len(PATCHES) > 10 and M.get("space"):
+        # (beyond the first ten: the hall as one would set it in a mix - under the sound, not over it)
+        M["sp_mix"] = round(M.get("sp_mix", 0.3) * 0.65, 3)
+        M["sp_decay"] = min(M.get("sp_decay", 0.6), sp_decay(9.0))
+    PATCHES.append((name, cat, I, II2, M))
 
-# the hall most of them sit in: the 224's long, dark plate-hall
-HALL = dict(space=1, sp_pre=0.035 / 0.15, sp_size=0.82, sp_decay=sp_decay(9.0), sp_damp=0.5, sp_mix=0.34)
-BIG = dict(space=1, sp_pre=0.045 / 0.15, sp_size=0.95, sp_decay=sp_decay(16.0), sp_damp=0.55, sp_mix=0.42)
+# the halls they sit in (HALL and BIG: below, with the first ten)
 ROOM = dict(space=1, sp_pre=0.01 / 0.15, sp_size=0.4, sp_decay=sp_decay(1.6), sp_damp=0.4, sp_mix=0.18)
 DRY = dict(space=0)
 def M_(*parts, **kw):
@@ -93,122 +96,147 @@ def M_(*parts, **kw):
 patch("INIT", "INIT", I=dict(saw=1, lpf=0.75), II=dict(saw=1, lpf=0.75), M=dict(space=0))
 
 # =================================================================================== BLADE RUNNER ===
-# The Main Titles' brass: two saws a few cents apart, the HPF just under the fundamental and the LPF low, IL and AL
-# making the filter swell open and settle (the "bwaah"); velocity and above all pressure for brightness, a slow
-# attack; the vibrato comes in with pressure; a slight scoop up into each note; drenched in the hall.
+# The first ten are the instrument's calling card. What players and reviewers say the CS-80 is loved for, and what
+# they are built around:
+#  - the two layers, each its own complete synth, a few cents apart: the width and the slow beating of the brass;
+#  - the HPF and the LPF in series, a band-pass that the IL/AL envelope sweeps: the brass "bwaah" that opens and
+#    settles (decay only - no sustain on the filter contour), resonant but never whistling, nasal on its own and huge
+#    in a mix;
+#  - touch: velocity for the bite, polyphonic pressure for brightness, level and the vibrato that only comes when a
+#    note is leaned into - every note its own (they also sound alive without pressure: the envelope does the swell);
+#  - the ribbon's slides; the initial pitch bend's small scoop into a note;
+#  - the hall: Vangelis' Lexicon 224 - long and dark, but under the sound, not over it.
+# The hall here is set as one would in a mix: present, never washing the playing away.
+HALL = dict(space=1, sp_pre=0.03 / 0.15, sp_size=0.82, sp_decay=sp_decay(5.5), sp_damp=0.55, sp_mix=0.2)
+BIG = dict(space=1, sp_pre=0.04 / 0.15, sp_size=0.95, sp_decay=sp_decay(8.0), sp_damp=0.6, sp_mix=0.24)
+
+# The Main Titles' brass. Two saws seven cents apart; the band-pass low (HPF under the fundamental, LPF a little
+# above it, a touch of resonance for the CS's nasal edge); the filter swelling open over a third of a second and
+# settling over two (IL a little under the slider, AL well over it); velocity sets the bite, pressure opens it
+# further and brings the vibrato; a small scoop into each note. Layer II a pulse at 50 % for the hollow body under
+# the saw's edge, a shade later and darker.
 patch("MAIN TITLES", "BLADE RUNNER",
-      I=dict(saw=1, hpf=hpf(70), resh=q(0.9), lpf=lpf(520), resl=q(1.3), il=il(1.4), al=al(2.6),
-             fa=atk(0.22), fd=dec(0.9), fr=dec(0.9), vcf_level=ten(8.5), sine=ten(1.0),
-             a=atk(0.09), d=dec(1.2), s=ten(8.5), r=dec(0.9), level=ten(4.0),
-             ibril=ten(3.5), ilevel=ten(4.5), abril=ten(6.0), alevel=ten(3.0)),
-      II=dict(saw=1, square=1, pw=pw(62), pwm=ten(1.5), pwm_speed=pwm_hz(0.9), hpf=hpf(90), resh=q(0.8),
-              lpf=lpf(430), resl=q(1.1), il=il(1.6), al=al(2.2), fa=atk(0.28), fd=dec(1.1), fr=dec(1.0),
-              vcf_level=ten(7.5), a=atk(0.12), d=dec(1.5), s=ten(8.0), r=dec(1.1), level=ten(3.6),
-              ibril=ten(2.5), ilevel=ten(4.0), abril=ten(7.0), alevel=ten(3.5)),
-      M=M_(BIG, detune=cents_bip2(7), lfo_wave=WAVE["sine"], lfo_speed=lfo_hz(5.6), tr_vco=ten(6.0), tr_vcf=ten(1.5),
-           tr_pbend=ten(1.5), drift=ten(1.2), rib_range=3, swell_time=swell(0.55), swell_depth=ten(7.5)))
+      I=dict(saw=1, hpf=hpf(85), resh=q(1.0), lpf=lpf(760), resl=q(1.7), il=il(0.6), al=al(2.4),
+             fa=atk(0.32), fd=dec(2.2), fr=dec(1.1), vcf_level=ten(9.0), sine=ten(0.8),
+             a=atk(0.05), d=dec(2.5), s=ten(8.5), r=dec(1.1), level=ten(4.5),
+             ibril=ten(3.0), ilevel=ten(3.5), abril=ten(5.0), alevel=ten(2.5)),
+      II=dict(square=1, pw=pw(50), saw=1, hpf=hpf(110), resh=q(0.8), lpf=lpf(620), resl=q(1.3), il=il(0.8),
+              al=al(2.0), fa=atk(0.42), fd=dec(2.6), fr=dec(1.2), vcf_level=ten(8.0), a=atk(0.07), d=dec(2.5),
+              s=ten(8.5), r=dec(1.2), level=ten(3.8), ibril=ten(2.5), ilevel=ten(3.0), abril=ten(5.5), alevel=ten(3.0)),
+      M=M_(HALL, detune=cents_bip2(7), lfo_wave=WAVE["sine"], lfo_speed=lfo_hz(5.7), tr_vco=ten(5.5), tr_vcf=ten(1.0),
+           tr_pbend=ten(1.2), drift=ten(0.8), rib_range=3, swell_time=swell(0.6), swell_depth=ten(7.0),
+           chorus=1, ch_speed=ch_hz(0.3), ch_depth=ten(2.0), sp_size=0.9, sp_decay=sp_decay(6.0), sp_mix=0.2))
 
-# The End Titles: the same brass but brighter and harder - quicker, the filter opening further, velocity counting
-# more; the stabs and the ribbon's long falls.
+# The End Titles: the same brass, played hard - quicker, brighter, more resonant, velocity counting for much more;
+# for the stabs and the long ribbon falls over the drums.
 patch("END TITLES", "BLADE RUNNER",
-      I=dict(saw=1, hpf=hpf(80), resh=q(1.0), lpf=lpf(640), resl=q(1.6), il=il(1.0), al=al(3.2),
-             fa=atk(0.07), fd=dec(0.7), fr=dec(0.6), vcf_level=ten(8.5), a=atk(0.025), d=dec(1.0), s=ten(8.0),
-             r=dec(0.7), level=ten(3.5), ibril=ten(5.5), ilevel=ten(5.5), abril=ten(5.0), alevel=ten(2.0)),
-      II=dict(saw=1, hpf=hpf(70), resh=q(0.9), lpf=lpf(560), resl=q(1.3), il=il(1.2), al=al(2.8),
-              fa=atk(0.09), fd=dec(0.8), fr=dec(0.7), vcf_level=ten(8.0), a=atk(0.03), d=dec(1.2), s=ten(8.0),
-              r=dec(0.8), level=ten(3.5), ibril=ten(4.5), ilevel=ten(5.0), abril=ten(5.5), alevel=ten(2.5)),
-      M=M_(BIG, detune=cents_bip2(-8), lfo_speed=lfo_hz(5.8), tr_vco=ten(5.0), tr_pbend=ten(1.0), drift=ten(1.2),
-           rib_range=3, sp_mix=0.36))
+      I=dict(saw=1, hpf=hpf(95), resh=q(1.1), lpf=lpf(900), resl=q(2.0), il=il(0.4), al=al(3.0),
+             fa=atk(0.09), fd=dec(1.2), fr=dec(0.7), vcf_level=ten(9.0), a=atk(0.012), d=dec(1.6), s=ten(8.0),
+             r=dec(0.7), level=ten(4.0), ibril=ten(5.0), ilevel=ten(5.0), abril=ten(4.5), alevel=ten(2.0)),
+      II=dict(saw=1, hpf=hpf(80), resh=q(0.9), lpf=lpf(780), resl=q(1.6), il=il(0.6), al=al(2.6),
+              fa=atk(0.12), fd=dec(1.4), fr=dec(0.8), vcf_level=ten(8.5), a=atk(0.015), d=dec(1.8), s=ten(8.0),
+              r=dec(0.8), level=ten(3.8), ibril=ten(4.5), ilevel=ten(4.5), abril=ten(5.0), alevel=ten(2.5)),
+      M=M_(HALL, detune=cents_bip2(-8), lfo_speed=lfo_hz(5.9), tr_vco=ten(5.0), tr_pbend=ten(1.0), drift=ten(0.8),
+           rib_range=3, chorus=1, ch_speed=ch_hz(0.35), ch_depth=ten(1.6), sp_decay=sp_decay(4.5), sp_mix=0.17))
 
-# Blade Runner Blues: the harmonica. A thin pulse through a narrow, resonant band-pass (the reed), the second layer
-# a soft saw underneath; pressure brightens and swells each line differently; vibrato and its speed on pressure; a
-# glide; SUSTAIN II so a held chord rings under a moving line.
+# Blade Runner Blues: the harmonica-like reed. A narrow pulse through a tight, resonant band-pass, a softer saw
+# under it; pressure brightens and swells each line differently; vibrato and its speed on pressure; a short glide;
+# SUSTAIN II, so a held chord rings under a moving line.
 patch("BR BLUES", "BLADE RUNNER",
-      I=dict(square=1, pw=pw(78), pwm=ten(0.8), pwm_speed=pwm_hz(0.6), hpf=hpf(420), resh=q(2.4), lpf=lpf(900),
-             resl=q(2.6), il=il(1.8), al=al(1.2), fa=atk(0.16), fd=dec(0.6), fr=dec(0.5), vcf_level=ten(9.0),
-             a=atk(0.05), d=dec(1.0), s=ten(9.0), r=dec(0.45), level=ten(2.0),
-             ibril=ten(3.0), ilevel=ten(4.0), abril=ten(7.5), alevel=ten(5.5)),
-      II=dict(saw=1, hpf=hpf(160), resh=q(1.0), lpf=lpf(380), resl=q(1.4), il=il(1.0), al=al(1.0), fa=atk(0.3),
-              fd=dec(1.0), fr=dec(0.6), vcf_level=ten(7.0), sine=ten(1.5), a=atk(0.18), d=dec(1.4), s=ten(8.5),
-              r=dec(0.6), level=ten(1.2), ibril=ten(1.0), ilevel=ten(2.0), abril=ten(3.0), alevel=ten(8.0)),
-      M=M_(HALL, detune=cents_bip2(5), lfo_speed=lfo_hz(5.2), tr_vco=ten(7.5), tr_speed=ten(3.0), tr_vcf=ten(2.5),
-           tr_pbend=ten(3.5), porta=porta(0.06), playback=1, drift=ten(1.5), rib_range=1,
-           swell_time=swell(0.7), swell_depth=ten(8.0), sp_mix=0.3))
+      I=dict(square=1, pw=pw(76), pwm=ten(0.8), pwm_speed=pwm_hz(0.6), hpf=hpf(380), resh=q(2.2), lpf=lpf(1100),
+             resl=q(2.6), il=il(1.6), al=al(1.3), fa=atk(0.14), fd=dec(0.8), fr=dec(0.5), vcf_level=ten(9.0),
+             a=atk(0.04), d=dec(1.2), s=ten(9.0), r=dec(0.45), level=ten(3.0),
+             ibril=ten(3.0), ilevel=ten(4.0), abril=ten(7.0), alevel=ten(5.0)),
+      II=dict(saw=1, hpf=hpf(150), resh=q(1.0), lpf=lpf(520), resl=q(1.4), il=il(1.0), al=al(1.2), fa=atk(0.25),
+              fd=dec(1.2), fr=dec(0.6), vcf_level=ten(7.0), sine=ten(1.0), a=atk(0.15), d=dec(1.6), s=ten(8.5),
+              r=dec(0.6), level=ten(1.5), ibril=ten(1.0), ilevel=ten(2.0), abril=ten(3.0), alevel=ten(6.0)),
+      M=M_(HALL, detune=cents_bip2(5), lfo_speed=lfo_hz(5.2), tr_vco=ten(7.0), tr_speed=ten(3.0), tr_vcf=ten(2.0),
+           tr_pbend=ten(3.0), porta=porta(0.05), playback=1, drift=ten(1.0), rib_range=1,
+           swell_time=swell(0.7), swell_depth=ten(8.0), sp_decay=sp_decay(4.5), sp_mix=0.16))
 
-# Tears in Rain: the slow swell - two saws, II an octave down and further off, the filter opening over a second or
-# two and never quite all the way; long releases into the hall.
+# Tears in Rain: the brass swells under the monologue - soft, slow, the filter blooming over a second and never
+# all the way; II a slowly moving pulse a few cents off for the shimmer; a little chorus; long releases.
 patch("TEARS IN RAIN", "BLADE RUNNER",
-      I=dict(saw=1, hpf=hpf(60), lpf=lpf(420), resl=q(1.2), il=il(1.8), al=al(1.2), fa=atk(1.6, 5), fd=dec(3.0),
-             fr=dec(3.5), vcf_level=ten(8.0), sine=ten(1.5), a=atk(0.9, 5), d=dec(3.0), s=ten(9.0), r=dec(3.2),
-             level=ten(4.5), abril=ten(4.5), alevel=ten(2.5)),
-      II=dict(saw=1, square=1, pw=pw(55), pwm=ten(3.0), pwm_speed=pwm_hz(0.45), hpf=hpf(40), lpf=lpf(300),
-              resl=q(1.0), il=il(2.0), al=al(0.8), fa=atk(2.4, 5), fd=dec(4.0), fr=dec(4.0), vcf_level=ten(7.5),
-              a=atk(1.4, 5), d=dec(3.0), s=ten(9.0), r=dec(4.0), level=ten(3.5), abril=ten(3.5), alevel=ten(3.0)),
-      M=M_(BIG, atk_max=ATK_MAX[5], feet2=FEET["16"], detune=cents_bip2(9), lfo_speed=lfo_hz(4.8), tr_vco=ten(4.0),
-           drift=ten(1.6), chorus=1, ch_speed=ch_hz(0.5), ch_depth=ten(3.5), sp_mix=0.46, sp_decay=sp_decay(18.0)))
+      I=dict(saw=1, hpf=hpf(75), resh=q(0.9), lpf=lpf(640), resl=q(1.4), il=il(0.8), al=al(1.9),
+             fa=atk(1.1, 5), fd=dec(3.5), fr=dec(2.5), vcf_level=ten(8.5), sine=ten(1.0), a=atk(0.55, 5),
+             d=dec(3.0), s=ten(9.0), r=dec(2.4), level=ten(4.5), ibril=ten(1.5), abril=ten(4.5), alevel=ten(2.5)),
+      II=dict(square=1, pw=pw(56), pwm=ten(3.0), pwm_speed=pwm_hz(0.4), hpf=hpf(90), lpf=lpf(560), resl=q(1.2),
+              il=il(1.0), al=al(1.6), fa=atk(1.5, 5), fd=dec(4.0), fr=dec(2.8), vcf_level=ten(8.0), a=atk(0.8, 5),
+              d=dec(3.0), s=ten(9.0), r=dec(2.8), level=ten(3.6), abril=ten(4.0), alevel=ten(3.0)),
+      M=M_(BIG, atk_max=ATK_MAX[5], detune=cents_bip2(9), lfo_speed=lfo_hz(4.8), tr_vco=ten(4.0), drift=ten(1.2),
+           chorus=1, ch_speed=ch_hz(0.45), ch_depth=ten(3.0), sp_decay=sp_decay(7.0), sp_mix=0.26))
 
-# Rachel's Song: the soft, breathing pad behind the voice - sine and a filtered pulse, a little noise for breath.
+# Rachel's Song: the soft, breathing bed behind the voice - a slowly moving pulse and a sine, a breath of noise;
+# II a mellow saw a little off; chorus; nothing sharp anywhere.
 patch("RACHEL", "BLADE RUNNER",
-      I=dict(square=1, pw=pw(50), pwm=ten(4.0), pwm_speed=pwm_hz(0.35), noise=ten(1.2), hpf=hpf(120), lpf=lpf(360),
-             resl=q(1.4), il=il(1.0), al=al(0.8), fa=atk(1.2, 5), fd=dec(3.0), fr=dec(3.0), vcf_level=ten(6.0),
-             sine=ten(4.0), a=atk(1.1, 5), d=dec(2.5), s=ten(9.0), r=dec(3.0), level=ten(4.0), abril=ten(3.0)),
-      II=dict(saw=1, hpf=hpf(30), lpf=lpf(260), resl=q(0.9), il=il(1.4), al=al(0.6), fa=atk(1.8, 5), fd=dec(3.0),
-              fr=dec(3.5), vcf_level=ten(6.0), sine=ten(2.5), a=atk(1.6, 5), d=dec(2.5), s=ten(9.0), r=dec(3.5),
-              level=ten(3.0), alevel=ten(3.0)),
-      M=M_(BIG, atk_max=ATK_MAX[5], detune=cents_bip2(-10), lfo_speed=lfo_hz(4.2), lfo_vco=ten(1.2), drift=ten(2.0),
-           chorus=1, ch_speed=ch_hz(0.35), ch_depth=ten(5.0), sp_mix=0.5), lev=1.3)
+      I=dict(square=1, pw=pw(52), pwm=ten(4.0), pwm_speed=pwm_hz(0.35), noise=ten(1.4), hpf=hpf(110), resh=q(0.8),
+             lpf=lpf(820), resl=q(1.3), il=il(1.0), al=al(1.0), fa=atk(1.2, 5), fd=dec(3.5), fr=dec(3.0),
+             vcf_level=ten(7.5), sine=ten(3.5), a=atk(0.9, 5), d=dec(3.0), s=ten(9.0), r=dec(2.8), level=ten(4.0),
+             ibril=ten(1.0), abril=ten(3.5), alevel=ten(2.0)),
+      II=dict(saw=1, hpf=hpf(70), lpf=lpf(600), resl=q(1.0), il=il(1.0), al=al(0.8), fa=atk(1.6, 5), fd=dec(3.5),
+              fr=dec(3.2), vcf_level=ten(7.0), sine=ten(1.5), a=atk(1.2, 5), d=dec(3.0), s=ten(9.0), r=dec(3.2),
+              level=ten(3.2), abril=ten(3.0), alevel=ten(2.5)),
+      M=M_(BIG, atk_max=ATK_MAX[5], detune=cents_bip2(-10), lfo_speed=lfo_hz(4.2), lfo_vco=ten(0.9), drift=ten(1.4),
+           chorus=1, ch_speed=ch_hz(0.35), ch_depth=ten(4.5), sp_decay=sp_decay(6.0), sp_mix=0.2))
 
-# The Love Theme's warm bed: PWM and saw, chorus, a soft attack.
+# The Love Theme's warm bed: a broad PWM and a saw, the CS-80's chorus, a soft attack; velocity warms it a little.
 patch("LOVE THEME", "BLADE RUNNER",
-      I=dict(square=1, pw=pw(58), pwm=ten(5.0), pwm_speed=pwm_hz(0.8), hpf=hpf(90), lpf=lpf(700), resl=q(1.0),
-             il=il(0.8), al=al(0.8), fa=atk(0.5), fd=dec(2.0), fr=dec(2.0), vcf_level=ten(7.5), a=atk(0.35),
-             d=dec(2.0), s=ten(9.0), r=dec(2.2), level=ten(4.0), ibril=ten(2.0), ilevel=ten(2.5), abril=ten(3.0)),
-      II=dict(saw=1, hpf=hpf(50), lpf=lpf(520), resl=q(0.9), il=il(0.6), al=al(0.6), fa=atk(0.6), fd=dec(2.0),
-              fr=dec(2.4), vcf_level=ten(7.0), sine=ten(1.5), a=atk(0.45), d=dec(2.0), s=ten(9.0), r=dec(2.6),
-              level=ten(3.5), ilevel=ten(2.0)),
-      M=M_(HALL, detune=cents_bip2(8), lfo_speed=lfo_hz(5.0), tr_vco=ten(3.5), drift=ten(1.4), chorus=1,
-           ch_speed=ch_hz(0.6), ch_depth=ten(5.5), sp_mix=0.4), lev=1.6)
+      I=dict(square=1, pw=pw(58), pwm=ten(5.0), pwm_speed=pwm_hz(0.8), hpf=hpf(95), lpf=lpf(1000), resl=q(1.2),
+             il=il(0.8), al=al(1.0), fa=atk(0.45), fd=dec(2.5), fr=dec(2.0), vcf_level=ten(8.0), a=atk(0.3),
+             d=dec(2.0), s=ten(9.0), r=dec(1.8), level=ten(4.0), ibril=ten(2.0), ilevel=ten(2.5), abril=ten(3.0)),
+      II=dict(saw=1, hpf=hpf(70), lpf=lpf(760), resl=q(1.0), il=il(0.6), al=al(0.8), fa=atk(0.6), fd=dec(2.5),
+              fr=dec(2.2), vcf_level=ten(7.5), sine=ten(1.5), a=atk(0.4), d=dec(2.0), s=ten(9.0), r=dec(2.0),
+              level=ten(3.6), ilevel=ten(2.0), abril=ten(2.5)),
+      M=M_(HALL, detune=cents_bip2(8), lfo_speed=lfo_hz(5.0), tr_vco=ten(3.5), drift=ten(1.0), chorus=1,
+           ch_speed=ch_hz(0.6), ch_depth=ten(5.0), sp_mix=0.2))
 
-# The strings over the city: a slowly beating pulse (PWM) with a thin saw, the HPF taking the weight away.
+# Strings over the city, the ensemble kind: a beating pulse and a saw, the HPF taking the weight away so they sit
+# above everything, a deep slow chorus for the ensemble; attack and release like a section.
 patch("BR STRINGS", "BLADE RUNNER",
-      I=dict(square=1, pw=pw(55), pwm=ten(6.5), pwm_speed=pwm_hz(1.1), hpf=hpf(260), resh=q(0.8), lpf=lpf(1600),
-             resl=q(1.0), il=il(0.6), al=al(0.6), fa=atk(0.5), fd=dec(1.5), fr=dec(1.5), vcf_level=ten(8.0),
-             a=atk(0.4), d=dec(2.0), s=ten(9.0), r=dec(1.6), level=ten(4.0), abril=ten(3.0), alevel=ten(2.0)),
-      II=dict(saw=1, hpf=hpf(220), lpf=lpf(1300), resl=q(1.0), il=il(0.6), al=al(0.4), fa=atk(0.6), fd=dec(1.5),
-              fr=dec(1.8), vcf_level=ten(7.0), a=atk(0.5), d=dec(2.0), s=ten(9.0), r=dec(1.8), level=ten(3.5), abril=ten(2.5)),
-      M=M_(HALL, detune=cents_bip2(12), lfo_speed=lfo_hz(5.5), lfo_vco=ten(1.0), tr_vco=ten(3.5), drift=ten(1.8),
-           chorus=1, ch_speed=ch_hz(0.8), ch_depth=ten(6.0), sp_mix=0.38), lev=1.6)
+      I=dict(square=1, pw=pw(55), pwm=ten(6.0), pwm_speed=pwm_hz(1.0), hpf=hpf(220), resh=q(0.8), lpf=lpf(2400),
+             resl=q(1.0), il=il(0.6), al=al(0.6), fa=atk(0.45), fd=dec(2.0), fr=dec(1.5), vcf_level=ten(8.0),
+             a=atk(0.32), d=dec(2.0), s=ten(9.0), r=dec(1.4), level=ten(4.0), ibril=ten(1.5), abril=ten(3.0),
+             alevel=ten(2.0)),
+      II=dict(saw=1, hpf=hpf(180), lpf=lpf(2000), resl=q(1.0), il=il(0.6), al=al(0.4), fa=atk(0.55), fd=dec(2.0),
+              fr=dec(1.6), vcf_level=ten(7.5), a=atk(0.4), d=dec(2.0), s=ten(9.0), r=dec(1.6), level=ten(3.6),
+              abril=ten(2.5)),
+      M=M_(HALL, detune=cents_bip2(11), lfo_speed=lfo_hz(5.5), lfo_vco=ten(0.8), tr_vco=ten(3.5), drift=ten(1.2),
+           chorus=1, ch_speed=ch_hz(0.7), ch_depth=ten(6.5), sp_mix=0.22))
 
-# The bells of the opening: sines struck and left to ring, a touch of the ring modulator, the biggest hall.
+# The bells of the opening: sines struck and left to ring, a fifth-and-octave partial on II, the ring modulator for
+# the metal; the hall is part of a bell, so here it is allowed more room.
 patch("MAIN BELLS", "BLADE RUNNER",
-      I=dict(sine=ten(9.0), vcf_level=ten(2.0), square=1, pw=pw(50), hpf=hpf(400), lpf=lpf(2500), resl=q(1.5),
-             il=il(0.0), al=al(2.0), fa=atk(0.001), fd=dec(0.4), a=atk(0.001), d=dec(6.0), s=ten(0.0), r=dec(6.0),
+      I=dict(sine=ten(9.0), vcf_level=ten(2.5), square=1, pw=pw(50), hpf=hpf(500), lpf=lpf(3200), resl=q(1.5),
+             il=il(0.0), al=al(2.0), fa=atk(0.001), fd=dec(0.35), a=atk(0.001), d=dec(5.0), s=ten(0.0), r=dec(5.0),
              level=ten(5.0), ilevel=ten(4.0)),
-      II=dict(sine=ten(7.0), vcf_level=ten(0.0), a=atk(0.001), d=dec(4.0), s=ten(0.0), r=dec(4.0), level=ten(4.0),
+      II=dict(sine=ten(6.0), vcf_level=ten(0.0), a=atk(0.001), d=dec(2.5), s=ten(0.0), r=dec(2.5), level=ten(3.5),
               ilevel=ten(3.0)),
-      M=M_(BIG, feet2=FEET["2.6"], ring=ten(2.5), ring_speed=ring_hz(310), drift=ten(0.4), sp_mix=0.5,
-           sp_decay=sp_decay(22.0)))
+      M=M_(BIG, feet2=FEET["2.6"], ring=ten(2.0), ring_speed=ring_hz(310), drift=ten(0.3),
+           sp_decay=sp_decay(7.0), sp_mix=0.3))
 
-# Damask Rose's flute: a filtered square and sine, a breath of noise, the vibrato with pressure.
+# The flute: a sine with a filtered square for the edge, a real breath of noise in the band, a gentle vibrato
+# that is there from the start and deepens with pressure.
 patch("BR FLUTE", "BLADE RUNNER",
-      I=dict(square=1, pw=pw(50), noise=ten(2.0), hpf=hpf(300), resh=q(0.8), lpf=lpf(900), resl=q(1.2),
-             il=il(1.0), al=al(1.4), fa=atk(0.08), fd=dec(0.4), fr=dec(0.4), vcf_level=ten(4.0), sine=ten(7.0),
-             a=atk(0.06), d=dec(1.0), s=ten(9.0), r=dec(0.35), level=ten(3.5), ibril=ten(2.0), ilevel=ten(4.0),
+      I=dict(square=1, pw=pw(50), noise=ten(2.6), hpf=hpf(350), resh=q(1.0), lpf=lpf(1500), resl=q(1.6),
+             il=il(0.8), al=al(1.4), fa=atk(0.07), fd=dec(0.6), fr=dec(0.4), vcf_level=ten(4.5), sine=ten(7.5),
+             a=atk(0.05), d=dec(1.0), s=ten(9.0), r=dec(0.3), level=ten(4.0), ibril=ten(2.0), ilevel=ten(4.0),
              abril=ten(4.0), alevel=ten(3.0)),
-      II=dict(sine=ten(6.0), vcf_level=ten(0.0), a=atk(0.12), d=dec(1.0), s=ten(9.0), r=dec(0.4), level=ten(2.5),
+      II=dict(sine=ten(5.0), vcf_level=ten(0.0), a=atk(0.1), d=dec(1.0), s=ten(9.0), r=dec(0.35), level=ten(2.0),
               alevel=ten(3.0)),
-      M=M_(HALL, feet2=FEET["4"], mix=0.35, lfo_speed=lfo_hz(5.0), tr_vco=ten(6.0), tr_speed=ten(1.5), drift=ten(0.8)))
+      M=M_(HALL, feet2=FEET["4"], mix=0.3, lfo_speed=lfo_hz(5.0), lfo_vco=ten(0.7), tr_vco=ten(5.5), tr_speed=ten(1.5),
+           drift=ten(0.6), sp_decay=sp_decay(4.0), sp_mix=0.17))
 
-# Off-world: the ominous low brass under the city - 16' under 8', slow, dark.
+# Off-world: the ominous low brass under the city - 16' under 8', slow, with enough of the band left open that it
+# growls instead of booming.
 patch("OFF-WORLD", "BLADE RUNNER",
-      I=dict(saw=1, hpf=hpf(30), lpf=lpf(330), resl=q(1.8), il=il(2.2), al=al(1.6), fa=atk(0.6), fd=dec(2.0),
-             fr=dec(2.5), vcf_level=ten(8.5), a=atk(0.4), d=dec(2.0), s=ten(9.0), r=dec(2.5), level=ten(4.5),
-             abril=ten(6.0), alevel=ten(3.0)),
-      II=dict(saw=1, hpf=hpf(20), lpf=lpf(250), resl=q(1.5), il=il(2.0), al=al(1.4), fa=atk(0.8), fd=dec(2.5),
-              fr=dec(2.5), vcf_level=ten(8.0), a=atk(0.5), d=dec(2.0), s=ten(9.0), r=dec(2.5), level=ten(4.0),
-              abril=ten(5.0), alevel=ten(3.0)),
-      M=M_(BIG, feet1=FEET["8"], feet2=FEET["16"], detune=cents_bip2(-11), lfo_speed=lfo_hz(4.5), tr_vco=ten(3.0),
-           drift=ten(2.0), sp_mix=0.42))
+      I=dict(saw=1, hpf=hpf(45), resh=q(0.9), lpf=lpf(620), resl=q(2.0), il=il(1.0), al=al(2.0), fa=atk(0.5),
+             fd=dec(2.5), fr=dec(2.0), vcf_level=ten(9.0), a=atk(0.25), d=dec(2.0), s=ten(9.0), r=dec(1.8),
+             level=ten(4.5), ibril=ten(2.0), abril=ten(5.5), alevel=ten(2.5)),
+      II=dict(saw=1, square=1, pw=pw(60), hpf=hpf(40), lpf=lpf(420), resl=q(1.6), il=il(1.2), al=al(1.6),
+              fa=atk(0.7), fd=dec(3.0), fr=dec(2.0), vcf_level=ten(8.0), a=atk(0.35), d=dec(2.0), s=ten(9.0),
+              r=dec(2.0), level=ten(2.6), abril=ten(4.5), alevel=ten(2.5)),
+      M=M_(BIG, feet1=FEET["8"], feet2=FEET["16"], detune=cents_bip2(-9), lfo_speed=lfo_hz(4.5), tr_vco=ten(3.0),
+           drift=ten(1.2), chorus=1, ch_speed=ch_hz(0.25), ch_depth=ten(2.0), sp_decay=sp_decay(6.0), sp_mix=0.2))
 
 # A spinner rising over the towers: a long glide, the sub oscillator's random steps on the filters.
 patch("SPINNER", "BLADE RUNNER",
@@ -385,7 +413,7 @@ patch("RAIN ON NEON", "FX",
              fd=dec(0.12), vcf_level=ten(8.0), a=atk(0.001), d=dec(0.15), s=ten(0.0), r=dec(0.15), level=ten(3.0)),
       II=dict(sine=ten(5.0), vcf_level=ten(0.0), a=atk(0.001), d=dec(0.8), s=ten(0.0), r=dec(0.8), level=ten(2.5)),
       M=M_(BIG, feet2=FEET["2"], ring=ten(5.0), ring_speed=ring_hz(900), ring_atk=0.0, ring_dec=ring_t(2.0),
-           lfo_wave=WAVE["random"], lfo_speed=lfo_hz(14.0), lfo_vcf=ten(5.0), sp_mix=0.55), lev=2.2)
+           lfo_wave=WAVE["random"], lfo_speed=lfo_hz(14.0), lfo_vcf=ten(3.8), sp_mix=0.55), lev=2.2)
 
 patch("VOIGHT-KAMPFF", "FX",
       I=dict(sine=ten(6.0), vcf_level=ten(5.0), square=1, pw=pw(60), hpf=hpf(800), resh=q(2.0), lpf=lpf(2000),
