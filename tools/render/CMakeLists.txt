@@ -42,3 +42,10 @@ target_sources(dd_play_test PRIVATE play_test.cpp ${SRCS})
 target_include_directories(dd_play_test PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)
 target_compile_definitions(dd_play_test PRIVATE ${DEFS})
 target_link_libraries(dd_play_test PRIVATE DDRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)
+
+# a shot for a video: the editor filmed while parameters move
+juce_add_console_app(dd_film PRODUCT_NAME "dd_film")
+target_sources(dd_film PRIVATE film.cpp ${SRCS})
+target_include_directories(dd_film PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)
+target_compile_definitions(dd_film PRIVATE ${DEFS})
+target_link_libraries(dd_film PRIVATE DDRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)

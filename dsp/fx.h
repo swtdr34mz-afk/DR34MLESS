@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
-/* After the voices: the expander's RING MODULATOR (on the mono sum, its depth swept by its own attack / decay from
+/* After the voices: the RING MODULATOR (on the mono sum, its depth swept by its own attack / decay from
  * each first key), CHORUS (two bucket-brigade lines, dark, moving against each other: stereo) and TREMOLO (the
- * level swaying from side to side), then SPACE - a long, dark, slowly moving hall after the Lexicon 224: a
- * pre-delay, a band-limited input, four diffusers, eight delay lines feeding each other (a Hadamard matrix), each
- * damped and its length gently modulated. */
+ * level swaying from side to side), then SPACE - a long, dark, slowly moving hall: a pre-delay, a
+ * band-limited input, four diffusers, sixteen delay lines feeding each other (a Hadamard matrix), each with an allpass
+ * in its loop, damped and its length gently modulated. */
 #pragma once
 #include <stdint.h>
 

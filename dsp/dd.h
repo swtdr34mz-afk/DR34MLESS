@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
-/* DR34MLESS: an 8-voice synthesizer after the Black Corporation Deckard's Dream MKII (itself after the Yamaha CS-80).
+/* DR34MLESS: an 8-voice dual-layer synthesizer in the manner of the great polysynths of the late seventies.
  *
  *   a voice     two complete synths, LAYER I and LAYER II, played together and mixed by MIX I/II
  *   a layer     one VCO (SQUARE with its own PWM LFO, SAW, a SINE that skips the filters, NOISE), a 12 dB high-pass
- *               and a 12 dB low-pass in series (a band-pass: the CS-80's brass), the CS-80's filter envelope (IL: how
+ *               and a 12 dB low-pass in series (a band-pass: the brass), the IL/AL filter envelope (IL: how
  *               far below the cutoff sliders it starts and ends, AL: how far above it peaks, A D R - no sustain: the
  *               sliders themselves are its sustain), VCF LEVEL and SINE into the VCA, an ADSR, LEVEL; velocity
  *               (INITIAL) and pressure (AFTER) to brilliance and level, each layer its own
@@ -12,13 +12,13 @@
  *               sine, saw, ramp, square, random, EXT = the mod wheel) to VCO, VCF and VCA, MIX I/II, BRIL., RESO.,
  *               TOUCH RESPONSE (velocity: the bend up into the note; pressure: the LFO's speed, its depth to VCO and
  *               VCF), KEYBOARD CONTROL (brilliance and level at the low and the high end), PORTAMENTO / GLISSANDO,
- *               SUSTAIN (the release with the pedal down) and SUSTAIN I / II (the CS-80's playback modes)
+ *               SUSTAIN (the release with the pedal down) and SUSTAIN I / II (the playback modes)
  *   the menu    POLY / MONO / UNISON, the drift, the HPF's envelope polarity, the LFO's depth and mode, the PWM LFOs
  *               together or apart, the envelopes' longest times, the bend range, the mod wheel's destination
- *   expander    the CS-80's RING MODULATOR (depth, speed, its attack and decay), CHORUS and TREMOLO
- *   SPACE       a long, dark hall after the Lexicon 224 Vangelis played everything through
+ *   effects     the RING MODULATOR (depth, speed, its attack and decay), CHORUS and TREMOLO
+ *   SPACE       a long, dark, slowly moving hall
  *   touch       poly aftertouch, channel pressure (all held notes, or the newest only), MPE, or SWELL: the pressure
- *               made by holding the key (for keyboards without aftertouch); the RIBBON (the CS-80's: a slide)
+ *               made by holding the key (for keyboards without aftertouch); the RIBBON (a slide)
  *
  * One dd_t is one instance; parameters are floats in their own units (a slider 0..1 with 0 = least, a choice its
  * index). All calls from one thread (the audio thread). */
@@ -69,7 +69,7 @@ typedef struct {
     const char *name;                    /* "I LPF" */
     uint8_t kind;
     uint8_t count;                       /* PK_CHOICE: the choices */
-    uint8_t top_min;                     /* the panel's slider has its least at the top (the CS-80's way) */
+    uint8_t top_min;                     /* the panel's slider has its least at the top (the old way) */
     float def;                           /* the default (INIT) */
     const char *const *choice;           /* PK_CHOICE: their names */
     const char *bottom, *top;            /* the panel's printed ends ("SHORT", "LONG") */

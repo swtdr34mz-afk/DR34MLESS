@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
 /* The engine's tests: every factory patch played (a phrase, a chord, a swell with pressure), checked for silence,
- * clipping, NaN and the CPU it takes; the voice modes; the CS-80 filter envelope's shape. Demo sounds as WAVs in
+ * clipping, NaN and the CPU it takes; the voice modes; the IL/AL filter envelope's shape. Demo sounds as WAVs in
  * out/.   (cc -O2 -o demo demo.c ../dsp/[a-z]*.c -lm) && ./demo */
 #include "../dsp/dd.h"
 #include "../dsp/presets.h"

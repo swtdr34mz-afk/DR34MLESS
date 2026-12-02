@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
-/* The engine: eight voices, each two layers (VCO -> HPF -> LPF, + SINE -> VCA), the CS-80's filter envelope, the
- * touch response, the sub oscillator, the voice modes; then the expander and SPACE (fx.c).
+/* The engine: eight voices, each two layers (VCO -> HPF -> LPF, + SINE -> VCA), the IL/AL filter envelope, the
+ * touch response, the sub oscillator, the voice modes; then the effects and SPACE (fx.c).
  *
  * The control values (pitches, cutoffs, levels) are worked out every CTL samples and the filters' coefficients
  * moved smoothly between; the oscillators are band-limited (polyBLEP); the filters are state-variable ones (12 dB,
  * zero-delay feedback) whose resonance gives way when they are driven hard (they do not self-oscillate, as the
- * CS-80's do not). Each oscillator has its own small error and, with DRIFT, wanders. */
+ * old ones did not). Each oscillator has its own small error and, with DRIFT, wanders. */
 #include "dd.h"
 #include "curves.h"
 #include "fx.h"

@@ -106,7 +106,7 @@ void dd_fx_run(dd_fx_t *f, const dd_fx_set_t *s, const float *in, float *l, floa
         if (gains[i] > 0.9995f) gains[i] = 0.9995f;
     }
     const float damp = expf(-TWO_PI * (12000.0f * powf(0.06f, s->damp)) * isr);   /* 12 kHz .. 700 Hz in the loop */
-    const float inc = expf(-TWO_PI * 9000.0f * isr);                                /* (the 224's band-limited input) */
+    const float inc = expf(-TWO_PI * 9000.0f * isr);                                /* (a band-limited input, as the old digital halls had) */
     const float pre = s->pre_s * sr;
     const float dry = s->space ? 1.0f - 0.55f * s->mix : 1.0f, wet = s->space ? 1.35f * s->mix : 0.0f;
 

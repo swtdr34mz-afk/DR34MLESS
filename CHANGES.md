@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New look: DR34MLESS's own night-city panel - a gunmetal chassis between black aluminium rails, every section a plate of its own, machined slider caps with a glowing inlay (amber for layer I, cyan for layer II), an amber display with new keys (WRITE, INIT, NEXT, PREV, LIST, MENU), the effects row built into the same chassis.
+- New names for the factory patches: the NIGHT CITY sounds (NEON DUSK, HIGHRISE BRASS, RAIN BLUES, AFTERGLOW, OLD PHOTOGRAPH, LATE LOUNGE, SKYLINE STRINGS, GLASS BELLS, NIGHT FLUTE, UNDERCITY and more). They sound as before and keep their places, so your projects still load the same patch.
+- The studio view's skyline is new: more towers far off in the haze, warning lights on the roofs.
 
 ## 0.4.3
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
@@ -18,7 +21,7 @@ Discord post follow.
 - Larger print on the panel, easier to read, also on a 1080p screen. All names now have the same height; one with little room beside it is set a little narrower instead of smaller.
 
 ## 0.4.0
-New: the first ten patches made again, from what players love the CS-80 for - two layers a few cents apart, the HPF and LPF band that the IL/AL envelope sweeps, velocity for the bite and pressure for brightness and vibrato, the small scoop into each note. Brighter and clearer, and they sound alive without aftertouch too.
+New: the first ten patches made again, from what players love the great dual-layer polysynths for - two layers a few cents apart, the HPF and LPF band that the IL/AL envelope sweeps, velocity for the bite and pressure for brightness and vibrato, the small scoop into each note. Brighter and clearer, and they sound alive without aftertouch too.
 New: SPACE is smoother - twice the lines and a diffuser in every one of them: no metallic ring, a denser, wider tail.
 Changed: less hall in every factory patch - shorter, darker and under the sound, as one would set it in a mix.
 
@@ -56,10 +59,10 @@ Based on the installer Adrian Dantas (github.com/adriandantas) built for HYDRATE
 ## 0.1.2
 
 - Fixed: notes that went on sounding for ever. A patch chosen while keys were held (browsing patches while a loop
-  plays, say) from a poly patch into a mono one - SPINNER, TRUMPET, CLARINET, OBOE, CS BASS - left the held notes stuck,
+  plays, say) from a poly patch into a mono one - HOVER GLIDE, TRUMPET, CLARINET, OBOE, DUAL BASS - left the held notes stuck,
   beating against each other in loud, regular swells. A new voice mode now lets go of what was sounding.
-- The PWM SPEED slider goes down to 0.25 Hz (was 0.7): the slow pulse-width sweeps of BR BLUES, TEARS IN RAIN,
-  RACHEL and SWELL PAD now move as slowly as they were meant to.
+- The PWM SPEED slider goes down to 0.25 Hz (was 0.7): the slow pulse-width sweeps of RAIN BLUES, AFTERGLOW,
+  OLD PHOTOGRAPH and SWELL PAD now move as slowly as they were meant to.
 - A new test plays every patch through the plugin as a host does, and browses them while playing.
 
 ## 0.1.1
@@ -71,12 +74,12 @@ Based on the installer Adrian Dantas (github.com/adriandantas) built for HYDRATE
 
 ## 0.1.0
 
-- First version: 8 voices, two layers each (VCO with PWM, saw, noise, sine; HPF + LPF; the CS-80 filter envelope
+- First version: 8 voices, two layers each (VCO with PWM, saw, noise, sine; HPF + LPF; the IL/AL filter envelope
   IL / AL / A / D / R; ADSR; velocity and pressure per layer), the master section, the expander (ring modulator,
-  chorus, tremolo), SPACE (a long hall after the Lexicon 224).
-- Two views: PANEL (the MKII with its expander - played and toured: worn caps, two of them lost, scratches, a chipped
-  corner, a scratched OLED) and STUDIO (Blade Runner at night behind smoked glass: one layer or both, filter curve, envelopes to drag, the
+  chorus, tremolo), SPACE (a long dark hall).
+- Two views: PANEL (the instrument with its effects unit - played and toured: worn caps, two of them lost, scratches, a chipped
+  corner, a scratched OLED) and STUDIO (a city at night behind smoked glass: one layer or both, filter curve, envelopes to drag, the
   touch matrix, SWELL, the ribbon).
 - Pressure from channel aftertouch, the newest note only, SWELL (without aftertouch) or MPE; poly aftertouch always.
-- 34 factory patches, the Blade Runner sounds first.
+- 34 factory patches, the night-city sounds first.
 - VST3 (Windows, Mac, Linux), AU (Mac), LV2 and Standalone (Linux).

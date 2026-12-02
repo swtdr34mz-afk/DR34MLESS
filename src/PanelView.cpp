@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
-/* The panel: the Deckard's Dream MKII as it stands - the rows of the two layers (VCO, VCF, VCA, TOUCH RESPONSE), the
- * master row (PITCH, DETUNE CH II, FEET, the SUB OSCILLATOR, MIX / BRIL. / RESO., TOUCH RESPONSE, KEYBOARD CONTROL,
- * PORT/GLISS, SUSTAIN), the tone selector with its OLED, VOLUME, PHONES, POWER, the name; walnut cheeks. Under it the
- * expander as a second unit. The coat, the wood, the print and the slots are one picture (drawn again only when the
- * window grows); the caps, the switches, the knob's line and the OLED are drawn as they move. */
+/* The panel, DR34MLESS's own: one gunmetal chassis between black aluminium rails, every section a plate sunk into it -
+ * the two layers' rows (VCO, VCF, VCA, TOUCH; layer I amber, layer II cyan), below them the program (its amber
+ * display, the keys), the name, VOLUME, PHONES, POWER and the master row (PITCH, FEET, SUB OSCILLATOR, BALANCE, TOUCH
+ * RESPONSE, KEYBOARD CONTROL, GLIDE & SUSTAIN), at the bottom the effects (RING MODULATOR, CHORUS, TREMOLO, SPACE,
+ * PRESSURE, PERFORMANCE). The coat, the rails, the plates, the print and the slots are one picture (drawn again only
+ * when the window grows); the caps, the switches, the knob's line and the display are drawn as they move. */
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include "Art.h"
@@ -17,7 +18,9 @@ using juce::Colour;
 namespace {
 constexpr float PI = 3.14159265f;
 constexpr float PRINT = 1.6f;   /* the panel's print, well up from the original's: readable on a 1080p screen (the window at ~71 %) */
-const Colour C_PRINT(0xffe8e6e0), C_COAT(0xff2a2b2e), C_EXP(0xff262729);
+const Colour C_PRINT(0xffe6e4de), C_COAT(0xff23272d), C_EXP(0xff23272d);
+/* the two layers' colours (the caps' inlays, their plates' tabs), the master's, the effects' */
+const Colour C_AMBER(0xffffa94d), C_CYAN(0xff4fd2e4), C_IVORY(0xffe9e4d6), C_ROSE(0xfff2607a);
 constexpr float CHEEK = 70.0f, MAIN_H = 1000.0f, EXP_Y = 1012.0f;
 constexpr float ROW_LEN = 150.0f, EXP_LEN = 76.0f;
 juce::Image *coatImg = nullptr, *expImg = nullptr, *woodImg[4] = { nullptr, nullptr, nullptr, nullptr };
@@ -151,8 +154,17 @@ void VolumeKnob::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheel
 
 void RoundButton::paint(juce::Graphics &g)
 {
-    auto b = getLocalBounds().toFloat();
-    dd_art::roundButton(g, b.getCentre(), b.getWidth() * 0.5f - 4.0f, down, (juce::uint32)label.hashCode());
+    /* a key: dark rubber in a bezel, its top a little domed; pressed, it sinks and darkens */
+    auto b = getLocalBounds().toFloat().reduced(3.0f);
+    float rr = std::min(b.getWidth(), b.getHeight()) * 0.28f;
+    g.setColour(Colour(0x90000000)); g.fillRoundedRectangle(b.translated(0.0f, 2.0f).expanded(1.0f), rr + 1.0f);
+    g.setColour(Colour(0xff08090a)); g.fillRoundedRectangle(b.expanded(1.5f), rr + 1.5f);
+    auto k = down ? b.reduced(1.0f).translated(0.0f, 0.8f) : b;
+    juce::ColourGradient body(Colour(down ? 0xff202328 : 0xff3a3e45), k.getCentreX(), k.getY(), Colour(0xff121417), k.getCentreX(), k.getBottom(), false);
+    g.setGradientFill(body); g.fillRoundedRectangle(k, rr);
+    juce::Random rn((juce::int64)label.hashCode());
+    g.setColour(Colour(0xffffffff).withAlpha(down ? 0.04f : 0.07f + 0.05f * rn.nextFloat())); g.fillRoundedRectangle(k.withHeight(k.getHeight() * 0.4f).reduced(2.0f, 1.0f), rr * 0.8f);
+    g.setColour(Colour(0x30ffffff)); g.drawRoundedRectangle(k.reduced(0.5f), rr, 0.6f);
 }
 
 /* ---------------------------------------------------------------------------------- OLED --- */
@@ -253,17 +265,17 @@ void Oled::paint(juce::Graphics &g)
     auto r = getLocalBounds().toFloat();
     g.setColour(Colour(0xff030406)); g.fillRect(r);
     float dw = r.getWidth() / (float)DW, dh = r.getHeight() / (float)DH;
-    /* the dots: white with a breath of blue, a soft bloom round the lit ones */
+    /* the dots: amber, as a vacuum-fluorescent display glows, a soft bloom round the lit ones */
     for (int y = 0; y < DH; y++)
         for (int x = 0; x < DW; x++)
             if (shown[y][x]) {
-                g.setColour(Colour(0x30bcd6ff));
+                g.setColour(Colour(0x38ff9a3a));
                 g.fillRect(r.getX() + (float)x * dw - dw * 0.35f, r.getY() + (float)y * dh - dh * 0.35f, dw * 1.7f, dh * 1.7f);
             }
     for (int y = 0; y < DH; y++)
         for (int x = 0; x < DW; x++)
             if (shown[y][x]) {
-                g.setColour(Colour(0xffe8f0ff));
+                g.setColour(Colour(0xffffb85c));
                 g.fillRect(r.getX() + (float)x * dw + dw * 0.08f, r.getY() + (float)y * dh + dh * 0.08f, dw * 0.84f, dh * 0.84f);
             }
     dd_art::oledGlass(g, r);
@@ -326,8 +338,6 @@ void PanelView::build()
     using namespace dd_art;
 
     /* ====================================================== the two layers ============ */
-    frames.push_back({ { 96, 22, 2208, 592 }, 12.0f });
-    lines.push_back({ { 96, 318, 2304, 318 }, 1.6f });
     const float colW = 78.0f, gapW = 34.0f;
     float secX[5];
     for (int l = 0; l < 2; l++) {
@@ -335,12 +345,13 @@ void PanelView::build()
         float trackY = y0 + 76.0f;
         float x = 150.0f;
         auto col = [&](float w = -1.0f) { if (w < 0) w = colW; float c = x + w * 0.5f; x += w; return c; };
-        text(122, y0 + 148, l ? "II" : "I", 34.0f, 1);
+        const dd_art::CapColour ACC = l ? CAP_CYAN : CAP_AMBER;
+        texts.push_back({ { 104, y0 + 148 }, juce::String("@") + (l ? "II" : "I"), 34.0f, 1, 0 });
         /* VCO */
         secX[0] = x;
-        slider(L(l, LP_PWM_SPEED), "SPEED", col(), trackY, CAP_WHITE, ROW_LEN);
-        slider(L(l, LP_PWM), "PWM", col(), trackY, CAP_GREEN, ROW_LEN);
-        slider(L(l, LP_PW), "PW", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(L(l, LP_PWM_SPEED), "SPEED", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(L(l, LP_PWM), "PWM", col(), trackY, ACC, ROW_LEN);
+        slider(L(l, LP_PW), "PW", col(), trackY, ACC, ROW_LEN);
         {
             float c = col(66.0f);
             sw(L(l, LP_SQUARE), c, trackY + 82, "SQUARE");
@@ -353,106 +364,108 @@ void PanelView::build()
             text(c, trackY + 16, "ON", 12.5f);
             texts.push_back({ { c, trackY + 140 }, "~sawup", 14.0f, 1, 0 });
         }
-        slider(L(l, LP_NOISE), "NOISE", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(L(l, LP_NOISE), "NOISE", col(), trackY, CAP_STEEL, ROW_LEN);
         x += gapW; secX[1] = x;
         /* VCF */
-        slider(L(l, LP_HPF), "HPF", col(), trackY, CAP_GREEN, ROW_LEN);
-        slider(L(l, LP_RESH), "RESH", col(), trackY, CAP_RED, ROW_LEN);
-        slider(L(l, LP_LPF), "LPF", col(), trackY, CAP_GREEN, ROW_LEN);
-        slider(L(l, LP_RESL), "RESL", col(), trackY, CAP_RED, ROW_LEN);
-        slider(L(l, LP_IL), "IL", col(), trackY, CAP_BLACK, ROW_LEN);
-        slider(L(l, LP_AL), "AL", col(), trackY, CAP_BLACK, ROW_LEN);
-        slider(L(l, LP_FA), "A", col(), trackY, CAP_BLACK, ROW_LEN);
-        auto *fd = slider(L(l, LP_FD), "D", col(), trackY, CAP_BLACK, ROW_LEN);
+        slider(L(l, LP_HPF), "HPF", col(), trackY, ACC, ROW_LEN);
+        slider(L(l, LP_RESH), "RESH", col(), trackY, CAP_ROSE, ROW_LEN);
+        slider(L(l, LP_LPF), "LPF", col(), trackY, ACC, ROW_LEN);
+        slider(L(l, LP_RESL), "RESL", col(), trackY, CAP_ROSE, ROW_LEN);
+        slider(L(l, LP_IL), "IL", col(), trackY, CAP_DARK, ROW_LEN);
+        slider(L(l, LP_AL), "AL", col(), trackY, CAP_DARK, ROW_LEN);
+        slider(L(l, LP_FA), "A", col(), trackY, CAP_DARK, ROW_LEN);
+        auto *fd = slider(L(l, LP_FD), "D", col(), trackY, CAP_DARK, ROW_LEN);
         if (l == 1) fd->bare = true;                    /* (lost on some stage) */
-        slider(L(l, LP_FR), "R", col(), trackY, CAP_YELLOW, ROW_LEN);
+        slider(L(l, LP_FR), "R", col(), trackY, ACC, ROW_LEN);
         x += gapW; secX[2] = x;
         /* VCA */
-        slider(L(l, LP_VCF_LEVEL), "VCF LEVEL", col(), trackY, CAP_GREY, ROW_LEN);
-        slider(L(l, LP_SINE), "~sine", col(), trackY, CAP_GREY, ROW_LEN);
-        slider(L(l, LP_A), "A", col(), trackY, CAP_GREY, ROW_LEN);
-        slider(L(l, LP_D), "D", col(), trackY, CAP_BLACK, ROW_LEN);
-        slider(L(l, LP_S), "S", col(), trackY, CAP_BLACK, ROW_LEN);
-        slider(L(l, LP_R), "R", col(), trackY, CAP_YELLOW, ROW_LEN);
-        slider(L(l, LP_LEVEL), "LEVEL", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(L(l, LP_VCF_LEVEL), "VCF LEVEL", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(L(l, LP_SINE), "~sine", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(L(l, LP_A), "A", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(L(l, LP_D), "D", col(), trackY, CAP_DARK, ROW_LEN);
+        slider(L(l, LP_S), "S", col(), trackY, CAP_DARK, ROW_LEN);
+        slider(L(l, LP_R), "R", col(), trackY, ACC, ROW_LEN);
+        slider(L(l, LP_LEVEL), "LEVEL", col(), trackY, CAP_STEEL, ROW_LEN);
         x += gapW; secX[3] = x;
         /* TOUCH RESPONSE: INITIAL, AFTER */
         float ti = x;
-        slider(L(l, LP_IBRIL), "BRILLIANCE", col(), trackY, CAP_GREEN, ROW_LEN, " ");
-        slider(L(l, LP_ILEVEL), "LEVEL", col(), trackY, CAP_GREY, ROW_LEN, " ");
+        slider(L(l, LP_IBRIL), "BRILLIANCE", col(), trackY, ACC, ROW_LEN, " ");
+        slider(L(l, LP_ILEVEL), "LEVEL", col(), trackY, CAP_STEEL, ROW_LEN, " ");
         float ta = x;
-        slider(L(l, LP_ABRIL), "BRILLIANCE", col(), trackY, CAP_GREEN, ROW_LEN, " ");
-        slider(L(l, LP_ALEVEL), "LEVEL", col(), trackY, CAP_GREY, ROW_LEN, " ");
+        slider(L(l, LP_ABRIL), "BRILLIANCE", col(), trackY, ACC, ROW_LEN, " ");
+        slider(L(l, LP_ALEVEL), "LEVEL", col(), trackY, CAP_STEEL, ROW_LEN, " ");
         secX[4] = x;
         brackets.push_back({ ti + 10, ti + 2 * colW - 10, y0 + 26, "INITIAL", false });
         brackets.push_back({ ta + 10, ta + 2 * colW - 10, y0 + 26, "AFTER", false });
     }
-    /* the sections: lines between them, their names on the line between the rows */
-    for (int k = 1; k < 4; k++) lines.push_back({ { secX[k] - gapW * 0.5f, 22, secX[k] - gapW * 0.5f, 614 }, 1.2f });
-    const char *secN[4] = { "VCO", "VCF", "VCA", "TOUCH RESPONSE" };
-    for (int k = 0; k < 4; k++) texts.push_back({ { (secX[k] + (k < 3 ? secX[k + 1] - gapW : secX[4])) * 0.5f, 318 }, juce::String("#") + secN[k], 15.0f, 1, 0 });
-    for (int k = 0; k < 4; k++) {   /* (the section zoom: a section's name zooms both rows of it) */
-        float x0 = k == 0 ? 100.0f : secX[k] - gapW * 0.5f, x1 = k < 3 ? secX[k + 1] - gapW * 0.5f : 2300.0f, cx = (secX[k] + (k < 3 ? secX[k + 1] - gapW : secX[4])) * 0.5f;
-        float tw = juce::GlyphArrangement::getStringWidth(Fonts::get().heading(15.0f * PRINT), secN[k]) + 24.0f;
-        topSections.push_back({ { x0, 24, x1 - x0, 588 }, { cx - tw * 0.5f, 306, tw, 24 } });
-    }
-
+    /* the sections: a plate each, both rows; its name on a tab down its left edge, in its layer's colour */
+    const char *secN[4] = { "VCO", "VCF", "VCA", "TOUCH" };
+    for (int l = 0; l < 2; l++)
+        for (int k = 0; k < 4; k++) {
+            float y0 = 22.0f + (float)l * 296.0f;
+            float x0 = k == 0 ? 132.0f : secX[k] - gapW * 0.5f + 3.0f, x1 = k < 3 ? secX[k + 1] - gapW * 0.5f - 3.0f : secX[4] + 14.0f;
+            juce::Rectangle<float> r(x0, y0 + 6, x1 - x0, 278);
+            plates.push_back({ r, l ? C_CYAN : C_AMBER, secN[k], true, { x0, y0 + 6, 16, 278 } });
+            if (l == 0) {   /* (the section zoom: a section's tab zooms both rows of it) */
+                topSections.push_back({ { x0 - 4, 24, x1 - x0 + 8, 588 }, { x0, y0 + 6, 16, 278 } });
+            }
+        }
     /* ====================================================== the master row ============ */
-    frames.push_back({ { 96, 636, 1846, 352 }, 12.0f });
     {
         float y0 = 636.0f, trackY = y0 + 104.0f;
-        float x = 126.0f;
+        float x = 498.0f;     /* (the program, the name and VOLUME on the left) */
         const float cw = 60.0f, gw = 22.0f;
         auto col = [&](float w = -1.0f) { if (w < 0) w = cw; float c = x + w * 0.5f; x += w; return c; };
         auto group = [&](float a, float b, const juce::String &s) { brackets.push_back({ a + 6, b - 6, y0 + 24, s, false }); };
         float a = x;
-        slider(G(P_COARSE), "COARSE", col(), trackY, CAP_BLACK, ROW_LEN, "-", "+");
-        slider(G(P_FINE), "FINE", col(), trackY, CAP_BLACK, ROW_LEN, "-", "+");
-        group(a, x, "PITCH");
+        slider(G(P_COARSE), "COARSE", col(), trackY, CAP_DARK, ROW_LEN, "-", "+");
+        slider(G(P_FINE), "FINE", col(), trackY, CAP_DARK, ROW_LEN, "-", "+");
         x += 6;
-        slider(G(P_DETUNE), "DETUNE CH II", col(70), trackY, CAP_WHITE, ROW_LEN, "-", "+");
+        slider(G(P_DETUNE), "DETUNE II", col(70), trackY, CAP_STEEL, ROW_LEN, "-", "+");
+        group(a, x, "PITCH");
         x += gw; a = x;
-        auto *f1 = slider(G(P_FEET1), "I", col(74), trackY, CAP_WHITE, ROW_LEN, " ", " ");
-        auto *f2 = slider(G(P_FEET2), "II", col(74), trackY, CAP_WHITE, ROW_LEN, " ", " ");
+        auto *f1 = slider(G(P_FEET1), "I", col(74), trackY, CAP_STEEL, ROW_LEN, " ", " ");
+        auto *f2 = slider(G(P_FEET2), "II", col(74), trackY, CAP_STEEL, ROW_LEN, " ", " ");
         group(a, x, "FEET");
         detents.push_back({ f1, { "16'", "8'", "5 1/3'", "4'", "2 2/3'", "2'" } });
         detents.push_back({ f2, {} });
         x += gw; a = x;
-        auto *fn = slider(G(P_LFO_WAVE), "FUNCTION", col(84), trackY, CAP_BLACK, ROW_LEN, " ", " ");
+        auto *fn = slider(G(P_LFO_WAVE), "FUNCTION", col(84), trackY, CAP_DARK, ROW_LEN, " ", " ");
         detents.push_back({ fn, { "~sine", "~saw", "~ramp", "~square", "RND", "EXT" } });
-        slider(G(P_LFO_SPEED), "SPEED", col(), trackY, CAP_WHITE, ROW_LEN);
-        slider(G(P_LFO_VCO), "VCO", col(), trackY, CAP_WHITE, ROW_LEN);
-        slider(G(P_LFO_VCF), "VCF", col(), trackY, CAP_GREEN, ROW_LEN);
-        slider(G(P_LFO_VCA), "VCA", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(G(P_LFO_SPEED), "SPEED", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(G(P_LFO_VCO), "VCO", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(G(P_LFO_VCF), "VCF", col(), trackY, CAP_IVORY, ROW_LEN);
+        slider(G(P_LFO_VCA), "VCA", col(), trackY, CAP_STEEL, ROW_LEN);
         group(a, x, "SUB OSCILLATOR");
         x += gw; a = x;
-        slider(G(P_MIX), "MIX", col(), trackY, CAP_BLACK, ROW_LEN);
-        slider(G(P_BRIL), "BRIL.", col(), trackY, CAP_GREEN, ROW_LEN, "-", "+");
-        slider(G(P_RESO), "RESO.", col(), trackY, CAP_RED, ROW_LEN);
+        slider(G(P_MIX), "MIX", col(), trackY, CAP_DARK, ROW_LEN);
+        slider(G(P_BRIL), "BRIL.", col(), trackY, CAP_IVORY, ROW_LEN, "-", "+");
+        slider(G(P_RESO), "RESO.", col(), trackY, CAP_ROSE, ROW_LEN);
+        group(a, x, "BALANCE");
         x += gw; a = x;
         float tpb = x;
-        slider(G(P_TR_PBEND), "P.BEND", col(), trackY, CAP_WHITE, ROW_LEN);
+        slider(G(P_TR_PBEND), "P.BEND", col(), trackY, CAP_STEEL, ROW_LEN);
         float tso = x;
-        slider(G(P_TR_SPEED), "SPEED", col(), trackY, CAP_WHITE, ROW_LEN);
-        slider(G(P_TR_VCO), "VCO", col(), trackY, CAP_GREEN, ROW_LEN);
-        slider(G(P_TR_VCF), "VCF", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(G(P_TR_SPEED), "SPEED", col(), trackY, CAP_STEEL, ROW_LEN);
+        slider(G(P_TR_VCO), "VCO", col(), trackY, CAP_IVORY, ROW_LEN);
+        slider(G(P_TR_VCF), "VCF", col(), trackY, CAP_IVORY, ROW_LEN);
         group(a, x, "TOUCH RESPONSE");
         brackets.push_back({ tpb + 6, tpb + cw - 6, y0 + 330, "INITIAL", true });
         brackets.push_back({ tso + 6, x - 6, y0 + 330, "SUB OSC AFTER", true });
         x += gw; a = x;
         float kb = x;
-        slider(G(P_KB_BLO), "LOW", col(), trackY, CAP_GREEN, ROW_LEN);
-        slider(G(P_KB_BHI), "HIGH", col(), trackY, CAP_GREEN, ROW_LEN);
+        slider(G(P_KB_BLO), "LOW", col(), trackY, CAP_IVORY, ROW_LEN);
+        slider(G(P_KB_BHI), "HIGH", col(), trackY, CAP_IVORY, ROW_LEN);
         float kl = x;
-        slider(G(P_KB_LLO), "LOW", col(), trackY, CAP_GREY, ROW_LEN);
-        auto *kh = slider(G(P_KB_LHI), "HIGH", col(), trackY, CAP_GREY, ROW_LEN);
+        slider(G(P_KB_LLO), "LOW", col(), trackY, CAP_STEEL, ROW_LEN);
+        auto *kh = slider(G(P_KB_LHI), "HIGH", col(), trackY, CAP_STEEL, ROW_LEN);
         kh->bare = true;
         group(a, x, "KEYBOARD CONTROL");
         texts.push_back({ { kb + cw, y0 + 52 }, "BRILLIANCE", 12.5f, 1, 0 });
         texts.push_back({ { kl + cw, y0 + 52 }, "LEVEL", 12.5f, 1, 0 });
-        x += gw;
+        x += gw; a = x;
         float pc = col(70);
-        slider(G(P_PORTA), "PORT/GLISS", pc, trackY, CAP_WHITE, ROW_LEN);
+        slider(G(P_PORTA), "PORT/GLISS", pc, trackY, CAP_STEEL, ROW_LEN);
         {
             auto *s = sw(G(P_GLISS), x + 20, trackY + ROW_LEN - 20, "P/G");
             (void)s;
@@ -461,30 +474,30 @@ void PanelView::build()
         }
         x += 10;
         float sc = col(70);
-        slider(G(P_SUSTAIN), "SUSTAIN", sc, trackY, CAP_YELLOW, ROW_LEN);
+        slider(G(P_SUSTAIN), "SUSTAIN", sc, trackY, CAP_AMBER, ROW_LEN);
         {
             sw(G(P_PLAYBACK), x + 20, trackY + ROW_LEN - 20, "I/II");
             text(x + 20, trackY + ROW_LEN - 60, "I", 13.0f); text(x + 20, trackY + ROW_LEN + 20, "II", 13.0f);
             x += 44;
         }
+        group(a, x, "GLIDE & SUSTAIN");
     }
 
-    /* ============================================ the tone selector, VOLUME, the name ===== */
-    text(2056, 652, "TONE SELECTOR", 14.0f);
+    /* ======================================= the program, the name, VOLUME (on the left) ===== */
+    text(232, 742, "PROGRAM", 14.0f);
     addAndMakeVisible(oled);
-    oled.setBounds(1960, 668, 192, 96);
+    oled.setBounds(120, 758, 224, 112);
     {
-        const char *names[6] = { "SHIFT", "PANEL", "UP", "DOWN", "ENTER", "CANCEL" };
+        const char *names[6] = { "WRITE", "INIT", "NEXT", "PREV", "LIST", "MENU" };
         for (int k = 0; k < 6; k++) {
             auto *b = new RoundButton(names[k]);
             owned.emplace_back(b); addAndMakeVisible(b);
-            float cx = k < 2 ? 1976.0f + (float)k * 40.0f : 2056.0f + (float)(k - 2) * 32.0f;
-            cx = 1972.0f + (float)k * 34.0f;
-            b->setBounds((int)cx - 15, 802, 30, 30);
-            text(cx, 790, names[k], 10.5f);
+            float cx = 135.0f + (float)k * 39.0f;
+            b->setBounds((int)cx - 16, 922, 32, 26);
+            text(cx, 908, names[k], 10.5f);
             switch (k) {
-            case 0: b->onPress = [this] { shell.startWrite(&oled); }; break;                   /* SHIFT: WRITE */
-            case 1: b->onPress = [this] { shell.proc.setCurrentProgram(0); shell.say("PANEL: INIT"); }; break;
+            case 0: b->onPress = [this] { shell.startWrite(&oled); }; break;
+            case 1: b->onPress = [this] { shell.proc.setCurrentProgram(0); shell.say("INIT"); }; break;
             case 2: b->onPress = [this] { shell.stepPatch(1); }; break;
             case 3: b->onPress = [this] { shell.stepPatch(-1); }; break;
             case 4: b->onPress = [this] { shell.choosePatch(&oled); }; break;
@@ -493,54 +506,53 @@ void PanelView::build()
         }
     }
     {
-        auto *k = new VolumeKnob(shell, G(P_VOLUME), 84.0f);
+        auto *k = new VolumeKnob(shell, G(P_VOLUME), 76.0f);
         owned.emplace_back(k); addAndMakeVisible(k); controls.push_back(k);
-        k->setBounds(2240 - 56, 716 - 56, 112, 112);
-        text(2240, 652, "VOLUME", 14.0f);
+        k->setBounds(412 - 52, 800 - 52, 104, 104);
+        text(412, 742, "VOLUME", 14.0f);
     }
-    text(2252, 806, "PHONES", 13.0f);
-    text(2252, 968, "POWER", 13.0f);
+    text(386, 902, "PHONES", 12.0f);
+    text(446, 902, "POWER", 12.0f);
 
-    /* ====================================================== the expander ============== */
-    frames.push_back({ { 96, EXP_Y + 12, 2208, 212 }, 10.0f });
+    /* ====================================================== the effects row =========== */
     {
         float trackY = EXP_Y + 98.0f, x = 130.0f;
         const float cw = 64.0f, gw = 40.0f;
         auto col = [&](float w = -1.0f) { if (w < 0) w = cw; float c = x + w * 0.5f; x += w; return c; };
         auto group = [&](float a, float b, const juce::String &s) { brackets.push_back({ a + 6, b - 6, EXP_Y + 26, s, false }); };
         float a = x;
-        slider(G(P_RING), "DEPTH", col(), trackY, CAP_RED, EXP_LEN);
-        slider(G(P_RING_SPEED), "SPEED", col(), trackY, CAP_WHITE, EXP_LEN);
-        slider(G(P_RING_ATK), "ATTACK", col(), trackY, CAP_BLACK, EXP_LEN);
-        slider(G(P_RING_DEC), "DECAY", col(), trackY, CAP_BLACK, EXP_LEN);
+        slider(G(P_RING), "DEPTH", col(), trackY, CAP_ROSE, EXP_LEN);
+        slider(G(P_RING_SPEED), "SPEED", col(), trackY, CAP_STEEL, EXP_LEN);
+        slider(G(P_RING_ATK), "ATTACK", col(), trackY, CAP_DARK, EXP_LEN);
+        slider(G(P_RING_DEC), "DECAY", col(), trackY, CAP_DARK, EXP_LEN);
         group(a, x, "RING MODULATOR");
         x += gw; a = x;
         { float c = col(54); sw(G(P_CHORUS), c, trackY + 50, "CHORUS"); text(c, trackY + 6, "ON", 12.0f); }
-        slider(G(P_CH_SPEED), "SPEED", col(), trackY, CAP_WHITE, EXP_LEN);
-        slider(G(P_CH_DEPTH), "DEPTH", col(), trackY, CAP_GREY, EXP_LEN);
+        slider(G(P_CH_SPEED), "SPEED", col(), trackY, CAP_STEEL, EXP_LEN);
+        slider(G(P_CH_DEPTH), "DEPTH", col(), trackY, CAP_STEEL, EXP_LEN);
         group(a, x, "CHORUS");
         x += gw; a = x;
         { float c = col(54); sw(G(P_TREM), c, trackY + 50, "TREMOLO"); text(c, trackY + 6, "ON", 12.0f); }
-        slider(G(P_TREM_SPEED), "SPEED", col(), trackY, CAP_WHITE, EXP_LEN);
-        slider(G(P_TREM_DEPTH), "DEPTH", col(), trackY, CAP_GREY, EXP_LEN);
+        slider(G(P_TREM_SPEED), "SPEED", col(), trackY, CAP_STEEL, EXP_LEN);
+        slider(G(P_TREM_DEPTH), "DEPTH", col(), trackY, CAP_STEEL, EXP_LEN);
         group(a, x, "TREMOLO");
         x += gw; a = x;
         { float c = col(54); sw(G(P_SPACE), c, trackY + 50, "SPACE"); text(c, trackY + 6, "ON", 12.0f); }
-        slider(G(P_SP_PRE), "PRE-DELAY", col(70), trackY, CAP_BLACK, EXP_LEN);
-        slider(G(P_SP_SIZE), "SIZE", col(), trackY, CAP_WHITE, EXP_LEN);
-        slider(G(P_SP_DECAY), "DECAY", col(), trackY, CAP_YELLOW, EXP_LEN);
-        slider(G(P_SP_DAMP), "DAMPING", col(), trackY, CAP_GREEN, EXP_LEN);
-        slider(G(P_SP_MIX), "MIX", col(), trackY, CAP_RED, EXP_LEN);
-        group(a, x, "SPACE 224");
+        slider(G(P_SP_PRE), "PRE-DELAY", col(70), trackY, CAP_DARK, EXP_LEN);
+        slider(G(P_SP_SIZE), "SIZE", col(), trackY, CAP_STEEL, EXP_LEN);
+        slider(G(P_SP_DECAY), "DECAY", col(), trackY, CAP_AMBER, EXP_LEN);
+        slider(G(P_SP_DAMP), "DAMPING", col(), trackY, CAP_IVORY, EXP_LEN);
+        slider(G(P_SP_MIX), "MIX", col(), trackY, CAP_ROSE, EXP_LEN);
+        group(a, x, "SPACE");
         x += gw; a = x;
-        auto *ts = slider(G(P_TOUCH), "SOURCE", col(96), trackY, CAP_BLACK, EXP_LEN, " ", " ");
+        auto *ts = slider(G(P_TOUCH), "SOURCE", col(96), trackY, CAP_DARK, EXP_LEN, " ", " ");
         detents.push_back({ ts, { "CHAN", "LAST", "SWELL", "MPE" } });
-        slider(G(P_SWELL_TIME), "SWELL", col(), trackY, CAP_WHITE, EXP_LEN);
-        slider(G(P_SWELL_DEPTH), "DEPTH", col(), trackY, CAP_GREEN, EXP_LEN);
+        slider(G(P_SWELL_TIME), "SWELL", col(), trackY, CAP_STEEL, EXP_LEN);
+        slider(G(P_SWELL_DEPTH), "DEPTH", col(), trackY, CAP_IVORY, EXP_LEN);
         group(a, x, "PRESSURE");
         x += gw; a = x;
-        slider(G(P_RIBBON), "RIBBON", col(), trackY, CAP_WHITE, EXP_LEN, "UP", "DOWN");
-        slider(G(P_TUNE), "TUNE", col(), trackY, CAP_BLACK, EXP_LEN, "+", "-");
+        slider(G(P_RIBBON), "RIBBON", col(), trackY, CAP_STEEL, EXP_LEN, "UP", "DOWN");
+        slider(G(P_TUNE), "TUNE", col(), trackY, CAP_DARK, EXP_LEN, "+", "-");
         group(a, x, "PERFORMANCE");
         /* the view: a button with its lamp */
         auto *b = new RoundButton("STUDIO");
@@ -555,28 +567,21 @@ void PanelView::build()
 /* ------------------------------------------------------------------------------------ face --- */
 static juce::Image mainCoat(float s, const std::atomic<bool> *abort)
 {
-    std::vector<juce::Rectangle<float>> wear = { { 1950, 640, 340, 200 }, { 150, 470, 600, 120 }, { 900, 760, 700, 120 } };
-    std::vector<dd_art::Print> prints = { { { 2120, 760 }, 9.0f, 0.4f, 11 }, { { 1890, 700 }, 8.5f, -0.3f, 12 }, { { 620, 600 }, 8.0f, 1.2f, 13 },
-                                           { { 1320, 300 }, 8.0f, 0.1f, 14 }, { { 2260, 900 }, 9.5f, 0.8f, 15 } };
+    /* one chassis, top to bottom: the hands' wear by the program and over the layers, fingerprints */
+    std::vector<juce::Rectangle<float>> wear = { { 120, 740, 360, 220 }, { 150, 470, 600, 120 }, { 900, 760, 700, 120 }, { 1400, EXP_Y + 60, 400, 80 } };
+    std::vector<dd_art::Print> prints = { { { 380, 880 }, 9.0f, 0.4f, 11 }, { { 460, 700 }, 8.5f, -0.3f, 12 }, { { 620, 600 }, 8.0f, 1.2f, 13 },
+                                           { { 1320, 300 }, 8.0f, 0.1f, 14 }, { { 2260, 900 }, 9.5f, 0.8f, 15 }, { { 300, EXP_Y + 40 }, 8.5f, -0.8f, 22 } };
     auto L = dd_art::LAMP; L.lx -= CHEEK; L.vx -= CHEEK;
-    return dd_art::paint((int)(Shell::W - 2 * CHEEK), (int)MAIN_H, s, C_COAT, 0x9a0u, L, wear, prints, abort, 0.8f);
-}
-static juce::Image expCoat(float s, const std::atomic<bool> *abort)
-{
-    std::vector<juce::Rectangle<float>> wear = { { 2050, 60, 200, 120 }, { 1400, 120, 400, 80 } };
-    std::vector<dd_art::Print> prints = { { { 2150, 170 }, 9.0f, 0.2f, 21 }, { { 300, 40 }, 8.5f, -0.8f, 22 } };
-    auto L = dd_art::LAMP; L.lx -= CHEEK; L.vx -= CHEEK; L.ly -= EXP_Y; L.vy -= EXP_Y;
-    return dd_art::paint((int)(Shell::W - 2 * CHEEK), (int)(Shell::H - EXP_Y), s, C_EXP, 0x8e1u, L, wear, prints, abort, 0.8f);
+    return dd_art::paint((int)(Shell::W - 2 * CHEEK), (int)Shell::H, s, C_COAT, 0x9a0u, L, wear, prints, abort, 0.7f);
 }
 static void makeImages(float s, const std::atomic<bool> *abort, juce::Image out[6])
 {
     out[0] = mainCoat(s, abort);
     if (abort && abort->load()) return;
-    out[1] = expCoat(s, abort);
-    out[2] = dd_art::wood((int)CHEEK, (int)MAIN_H, s, 0x3a1u, 0, 0, abort);
-    out[3] = dd_art::wood((int)CHEEK, (int)MAIN_H, s, 0x3b7u, Shell::W - CHEEK, 0, abort);
-    out[4] = dd_art::wood((int)CHEEK, (int)(Shell::H - EXP_Y), s, 0x3c3u, 0, EXP_Y, abort);
-    out[5] = dd_art::wood((int)CHEEK, (int)(Shell::H - EXP_Y), s, 0x3d9u, Shell::W - CHEEK, EXP_Y, abort);
+    out[1] = out[0];
+    out[2] = dd_art::rail((int)CHEEK, (int)Shell::H, s, 0x3a1u, 0, 0, abort);
+    out[3] = dd_art::rail((int)CHEEK, (int)Shell::H, s, 0x3b7u, Shell::W - CHEEK, 0, abort);
+    out[4] = out[2]; out[5] = out[3];
 }
 static void keepImages(juce::Image in[6], float s)
 {
@@ -626,31 +631,72 @@ void PanelView::paintFace(juce::Graphics &g)
 {
     auto &F = Fonts::get();
     g.fillAll(Colour(0xff060607));
-    g.drawImage(*coatImg, juce::Rectangle<float>(CHEEK, 0, Shell::W - 2 * CHEEK, MAIN_H), juce::RectanglePlacement::stretchToFit);
-    g.drawImage(*expImg, juce::Rectangle<float>(CHEEK, EXP_Y, Shell::W - 2 * CHEEK, Shell::H - EXP_Y), juce::RectanglePlacement::stretchToFit);
-    /* the gap between the two units, their edges */
-    g.setColour(Colour(0xff020203)); g.fillRect(0.0f, MAIN_H, (float)Shell::W, EXP_Y - MAIN_H);
+    g.drawImage(*coatImg, juce::Rectangle<float>(CHEEK, 0, Shell::W - 2 * CHEEK, (float)Shell::H), juce::RectanglePlacement::stretchToFit);
+    /* the night outside: the city's light falls in through a window - cold from the left, warm from the right - and
+       lies faintly on the metal (never on the controls: they are drawn over it) */
+    {
+        juce::ColourGradient cool(Colour(0x1c3fb6d0), CHEEK, Shell::H * 0.85f, Colour(0x003fb6d0), CHEEK + 900.0f, Shell::H * 0.3f, true);
+        g.setGradientFill(cool); g.fillRect(CHEEK, 0.0f, Shell::W - 2 * CHEEK, (float)Shell::H);
+        juce::ColourGradient warm(Colour(0x16ff8a3c), Shell::W - CHEEK, 60.0f, Colour(0x00ff8a3c), Shell::W - CHEEK - 1000.0f, 500.0f, true);
+        g.setGradientFill(warm); g.fillRect(CHEEK, 0.0f, Shell::W - 2 * CHEEK, (float)Shell::H);
+    }
     g.setColour(Colour(0x30ffffff)); g.drawLine(CHEEK, 1.0f, Shell::W - CHEEK, 1.0f, 1.2f);
-    g.drawLine(CHEEK, EXP_Y + 1.0f, Shell::W - CHEEK, EXP_Y + 1.0f, 1.0f);
-    g.setColour(Colour(0xa0000000)); g.drawLine(CHEEK, MAIN_H - 1.0f, Shell::W - CHEEK, MAIN_H - 1.0f, 2.0f);
-    /* the cheeks, a little higher than the panel: their shadow on it */
-    g.drawImage(*woodImg[0], juce::Rectangle<float>(0, 0, CHEEK, MAIN_H), juce::RectanglePlacement::stretchToFit);
-    g.drawImage(*woodImg[1], juce::Rectangle<float>(Shell::W - CHEEK, 0, CHEEK, MAIN_H), juce::RectanglePlacement::stretchToFit);
-    g.drawImage(*woodImg[2], juce::Rectangle<float>(0, EXP_Y, CHEEK, Shell::H - EXP_Y), juce::RectanglePlacement::stretchToFit);
-    g.drawImage(*woodImg[3], juce::Rectangle<float>(Shell::W - CHEEK, EXP_Y, CHEEK, Shell::H - EXP_Y), juce::RectanglePlacement::stretchToFit);
-    for (int k = 0; k < 2; k++) {
-        float y0 = k ? EXP_Y : 0.0f, h = k ? Shell::H - EXP_Y : MAIN_H;
+    g.setColour(Colour(0xa0000000)); g.drawLine(CHEEK, Shell::H - 1.0f, Shell::W - CHEEK, Shell::H - 1.0f, 2.0f);
+    /* the rails, standing a little proud: their shadow on the panel */
+    g.drawImage(*woodImg[0], juce::Rectangle<float>(0, 0, CHEEK, (float)Shell::H), juce::RectanglePlacement::stretchToFit);
+    g.drawImage(*woodImg[1], juce::Rectangle<float>(Shell::W - CHEEK, 0, CHEEK, (float)Shell::H), juce::RectanglePlacement::stretchToFit);
+    {
         juce::ColourGradient sl(Colour(0x90000000), CHEEK, 0, Colour(0x00000000), CHEEK + 22, 0, false);
-        g.setGradientFill(sl); g.fillRect(CHEEK, y0, 22.0f, h);
+        g.setGradientFill(sl); g.fillRect(CHEEK, 0.0f, 22.0f, (float)Shell::H);
         juce::ColourGradient sr(Colour(0x50000000), Shell::W - CHEEK, 0, Colour(0x00000000), Shell::W - CHEEK - 14, 0, false);
-        g.setGradientFill(sr); g.fillRect(Shell::W - CHEEK - 14, y0, 14.0f, h);
-        g.setColour(Colour(0x60000000)); g.drawLine(CHEEK, y0, CHEEK, y0 + h, 1.5f); g.drawLine(Shell::W - CHEEK, y0, Shell::W - CHEEK, y0 + h, 1.5f);
+        g.setGradientFill(sr); g.fillRect(Shell::W - CHEEK - 14, 0.0f, 14.0f, (float)Shell::H);
+    }
+    for (float y : { 40.0f, Shell::H * 0.5f, Shell::H - 40.0f }) {
+        dd_art::screw(g, { CHEEK * 0.5f, y }, 6.0f, (juce::uint32)(y * 3 + 1), false);
+        dd_art::screw(g, { Shell::W - CHEEK * 0.5f, y }, 6.0f, (juce::uint32)(y * 5 + 2), false);
     }
     /* screws: the panel's, black */
-    for (auto p : { juce::Point<float>(86, 300), juce::Point<float>(86, 640), juce::Point<float>(2314, 300), juce::Point<float>(2314, 640),
-                    juce::Point<float>(1185, 625), juce::Point<float>(86, EXP_Y + 118), juce::Point<float>(2314, EXP_Y + 118) })
-        dd_art::screw(g, p, 6.5f, (juce::uint32)(p.x * 7 + p.y));
+    for (auto p : { juce::Point<float>(86, 22), juce::Point<float>(2314, 22), juce::Point<float>(86, 1218), juce::Point<float>(2314, 1218),
+                    juce::Point<float>(86, 624), juce::Point<float>(2314, 624) })
+        dd_art::screw(g, p, 5.5f, (juce::uint32)(p.x * 7 + p.y));
 
+    /* the plates: each section sunk a little into the chassis (darker, its upper edge in shadow, its lower edge
+       catching the lamp); the layers' with their name down a coloured tab, the master's and the effects' under a
+       header band - the master ivory, the effects rose */
+    {
+        auto plate = [&](juce::Rectangle<float> r, juce::Colour acc, const juce::String &title, bool vertical) {
+            g.setColour(Colour(0x2e000000)); g.fillRoundedRectangle(r, 5.0f);
+            juce::ColourGradient top(Colour(0x60000000), 0, r.getY(), Colour(0x00000000), 0, r.getY() + 7, false);
+            g.setGradientFill(top); g.fillRoundedRectangle(r.withHeight(8.0f), 5.0f);
+            g.setColour(Colour(0x1effffff)); g.drawLine(r.getX() + 5, r.getBottom() - 0.5f, r.getRight() - 5, r.getBottom() - 0.5f, 1.0f);
+            g.setColour(Colour(0x80000000)); g.drawRoundedRectangle(r, 5.0f, 1.0f);
+            if (vertical) {
+                auto t = r.withWidth(16.0f);
+                g.setColour(acc.withAlpha(0.9f)); g.fillRect(t.getX() + 1.5f, t.getY() + 10.0f, 2.5f, t.getHeight() - 20.0f);
+                juce::Graphics::ScopedSaveState ss(g);
+                g.addTransform(juce::AffineTransform::rotation(-PI * 0.5f, t.getCentreX(), t.getCentreY()));
+                auto rt = juce::Rectangle<float>(t.getCentreX() - t.getHeight() * 0.5f, t.getCentreY() - 8.0f, t.getHeight(), 16.0f).translated(0.0f, 3.0f);
+                g.setFont(F.heading(13.0f * PRINT).withExtraKerningFactor(0.18f));
+                g.setColour(Colour(0x70000000)); g.drawText(title, rt.translated(0.6f, 0.8f), juce::Justification::centred);
+                g.setColour(acc); g.drawText(title, rt, juce::Justification::centred);
+            } else if (title.isNotEmpty()) {
+                auto hb = r.withHeight(24.0f).reduced(1.0f, 1.0f);
+                g.setColour(Colour(0x40000000)); g.fillRoundedRectangle(hb, 4.0f);
+                g.setColour(acc.withAlpha(0.85f)); g.fillRect(hb.getX() + 8.0f, hb.getBottom() - 2.0f, hb.getWidth() - 16.0f, 1.2f);
+                g.setFont(F.heading(12.5f * PRINT).withExtraKerningFactor(0.14f));
+                g.setColour(Colour(0x70000000)); g.drawText(title, hb.translated(0.6f, 0.8f), juce::Justification::centred);
+                g.setColour(acc); g.drawText(title, hb, juce::Justification::centred);
+            }
+        };
+        for (auto &pl : plates) plate(pl.r, pl.accent, pl.title, pl.vertical);
+        for (auto &b : brackets) {
+            if (b.down || b.y < 630.0f) continue;        /* (the layers' INITIAL and AFTER stay brackets) */
+            float foot = b.y < EXP_Y ? 984.0f : Shell::H - 4.0f;
+            plate({ b.x0 - 14, b.y - 16, b.x1 - b.x0 + 28, foot - (b.y - 16) }, b.y < EXP_Y ? C_IVORY : C_ROSE, b.s, false);
+        }
+        /* the program's corner: a plate of its own */
+        plate({ 104, 652, 384, 332 }, C_IVORY, "", false);
+    }
     /* the print: frames, lines, brackets, names, scales - white, each a hair off its place */
     g.setColour(C_PRINT.withAlpha(0.88f));
     for (auto &f : frames) g.drawRoundedRectangle(f.r, f.corner, 1.6f);
@@ -698,6 +744,16 @@ void PanelView::paintFace(juce::Graphics &g)
             g.setColour(C_PRINT.withAlpha(0.9f)); wavePath(g, t.s, r, 1.6f);
             continue;
         }
+        if (t.s.startsWith("@")) {
+            /* a layer's numeral, in its colour */
+            juce::String s = t.s.substring(1);
+            Colour acc = s == "I" ? C_AMBER : C_CYAN;
+            g.setFont(F.logo(t.size * 1.2f));
+            juce::Rectangle<float> r(t.at.x - 30, t.at.y - 24, 60, 48);
+            g.setColour(Colour(0x70000000)); g.drawText(s, r.translated(0.8f, 1.2f), juce::Justification::centred);
+            g.setColour(acc); g.drawText(s, r, juce::Justification::centred);
+            continue;
+        }
         if (t.s.startsWith("#")) {
             /* a section's name on a line: the line broken for it */
             juce::String s = t.s.substring(1);
@@ -716,6 +772,7 @@ void PanelView::paintFace(juce::Graphics &g)
         drawText(t.s, r, just, t.size, 0.92f, room);
     }
     for (auto &b : brackets) {
+        if (!b.down && b.y >= 630.0f) continue;     /* (the master's and the effects' are their plates' headers) */
         float w = juce::GlyphArrangement::getStringWidth(F.label(13.0f * PRINT), b.s);
         float cx = (b.x0 + b.x1) * 0.5f, tick = b.down ? -7.0f : 7.0f;
         g.setColour(C_PRINT.withAlpha(0.8f));
@@ -726,8 +783,7 @@ void PanelView::paintFace(juce::Graphics &g)
     /* it has been played, carried, set up on stages: a corner knocked (the paint gone), a few scratches - one long one
        where a cable or a case caught it, hairlines near the hands' places - a knock in a cheek, the print worn where
        thumbs rest */
-    dd_art::chip(g, { CHEEK, MAIN_H - 46, 58, 46 }, 2, 0xC41Bu);
-    dd_art::chip(g, { Shell::W - CHEEK - 34, EXP_Y, 34, 26 }, 1, 0xC42Bu);
+    dd_art::chip(g, { CHEEK, Shell::H - 40, 52, 40 }, 2, 0xC41Bu);
     dd_art::chip(g, { Shell::W - CHEEK - 22, 0, 22, 18 }, 1, 0xC43Bu);
     dd_art::scratch(g, { 262, 975 }, -0.21f, 230.0f, 0.6f, 0.85f, 0x5C01u);
     dd_art::scratch(g, { 1468, 30 }, 0.28f, 74.0f, -0.4f, 0.55f, 0x5C02u);
@@ -735,8 +791,6 @@ void PanelView::paintFace(juce::Graphics &g)
     dd_art::scratch(g, { 2165, 802 }, 2.75f, 22.0f, 0.2f, 0.3f, 0x5C04u);
     dd_art::scratch(g, { 1206, 560 }, 1.35f, 48.0f, 0.5f, 0.45f, 0x5C05u);
     dd_art::scratch(g, { 690, EXP_Y + 200 }, -0.05f, 120.0f, 0.2f, 0.5f, 0x5C06u);
-    dd_art::dent(g, { Shell::W - CHEEK * 0.45f, MAIN_H - 120 }, 9.0f, 0xDE1u);
-    dd_art::dent(g, { CHEEK * 0.4f, 40 }, 6.0f, 0xDE2u);
     {
         /* the print rubbed thin where thumbs rest: specks of the coat over a few names */
         juce::Random rr(0x7AB);
@@ -805,23 +859,18 @@ void PanelView::paintFace(juce::Graphics &g)
             }
             g.drawImage(dd_art::knob(d, 0xD0D0u, faceScale), juce::Rectangle<float>(cx - size * 0.5f, cy - size * 0.5f, size, size), juce::RectanglePlacement::stretchToFit);
         }
-    dd_art::jack(g, { 2252, 836 }, 20.0f);
-    dd_art::powerButton(g, { 2224, 896, 56, 56 });
-    dd_art::led(g, { 2252, 884 }, 3.0f, Colour(0xffff3b20), 1.0f);
-    /* the name */
+    dd_art::jack(g, { 386, 940 }, 17.0f);
+    dd_art::powerButton(g, { 424, 918, 44, 44 });
+    dd_art::led(g, { 446, 912 }, 2.6f, Colour(0xffffa94d), 1.0f);
+    /* the name: two stripes in the layers' colours, the name, what it is */
     {
-        g.setFont(F.logo(46.0f));
-        juce::Rectangle<float> r(1958, 852, 260, 50);
-        g.setColour(Colour(0x70000000)); g.drawText("DR34MLESS MK2", r.translated(-0.6f, 1.2f), juce::Justification::centredLeft);
-        g.setColour(C_PRINT); g.drawText("DR34MLESS MK2", r, juce::Justification::centredLeft);
-        drawText("8-VOICE DUAL-LAYER SYNTHESIZER", { 1960, 900, 260, 18 }, juce::Justification::centredLeft, 14.0f, 0.92f);
-        drawText("BY SWTDR34MZ", { 1960, 920, 260, 18 }, juce::Justification::centredLeft, 14.0f, 0.92f);
-    }
-    /* the expander's name */
-    {
-        g.setFont(F.logo(30.0f));
-        juce::Rectangle<float> r(1968, EXP_Y + 30, 300, 34);
-        g.setColour(C_PRINT.withAlpha(0.95f)); g.drawText("EXPANDER", r.withX(2060), juce::Justification::centred);
+        g.setColour(C_AMBER); g.fillRect(122.0f, 668.0f, 6.0f, 46.0f);
+        g.setColour(C_CYAN); g.fillRect(132.0f, 668.0f, 6.0f, 46.0f);
+        g.setFont(F.logo(42.0f));
+        juce::Rectangle<float> r(148, 664, 330, 40);
+        g.setColour(Colour(0x70000000)); g.drawText("DR34MLESS", r.translated(-0.6f, 1.2f), juce::Justification::centredLeft);
+        g.setColour(C_PRINT); g.drawText("DR34MLESS", r, juce::Justification::centredLeft);
+        drawText("8-VOICE DUAL-LAYER SYNTHESIZER", { 150, 700, 330, 18 }, juce::Justification::centredLeft, 12.0f, 0.85f);
     }
     if (tag.isValid()) {
         float th = 15.0f, tw = th * (float)tag.getWidth() / (float)tag.getHeight();
