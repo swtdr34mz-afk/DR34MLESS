@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New look: DR34MLESS's own night-city panel - a gunmetal chassis between black aluminium rails, every section a plate of its own, machined slider caps with a glowing inlay (amber for layer I, cyan for layer II), an amber display with new keys (WRITE, INIT, NEXT, PREV, LIST, MENU), the effects row built into the same chassis.
+- New names for the factory patches: the NIGHT CITY sounds (NEON DUSK, HIGHRISE BRASS, RAIN BLUES, AFTERGLOW, OLD PHOTOGRAPH, LATE LOUNGE, SKYLINE STRINGS, GLASS BELLS, NIGHT FLUTE, UNDERCITY and more). They sound as before and keep their places, so your projects still load the same patch.
+- The studio view's skyline is new: more towers far off in the haze, warning lights on the roofs.
 
 ## 0.4.3
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
