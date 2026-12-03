@@ -46,6 +46,7 @@ typedef struct {
     float uni;                      /* unison: its offset (semitones) */
     float lfo_ph, lfo_rand, lfo_prev_ph;
     float bend;                     /* MPE: its own */
+    int held;                       /* key up while the pedal is down: still sounding */
     float rel_override;             /* the release with the pedal down (s; 0: its own) */
     float fast_release;             /* SUSTAIN II: cut */
     uint32_t age;
@@ -173,7 +174,7 @@ static void env_start(dd_t *u, voice_t *v)
         L->ast = ES_ATTACK;
         L->wander_t = 0;
     }
-    v->rel_override = 0; v->fast_release = 0;
+    v->rel_override = 0; v->fast_release = 0; v->held = 0;
 }
 
 static void start_voice(dd_t *u, voice_t *v, int note, float vel, int ch, float uni)
@@ -194,9 +195,16 @@ static void start_voice(dd_t *u, voice_t *v, int note, float vel, int ch, float 
 
 static void release_voice(dd_t *u, voice_t *v)
 {
-    v->gate = 0;
-    if (u->sustain) v->rel_override = dc_sustain(u->p[P_SUSTAIN]);
+    (void)u;
+    v->gate = 0; v->held = 0;
     for (int l = 0; l < DD_NLAYER; l++) { v->L[l].ast = ES_RELEASE; v->L[l].fst = ES_RELEASE; }
+}
+
+/* a key let go: with the pedal down the note keeps sounding until the pedal comes up */
+static void key_up(dd_t *u, voice_t *v)
+{
+    if (u->sustain) { v->held = 1; return; }
+    release_voice(u, v);
 }
 
 static int voices_allowed(const dd_t *u) { return (int)clampf((float)ci(u, P_VOICES) + 1, 1, DD_NVOICE); }
@@ -259,7 +267,7 @@ void dd_note_off(dd_t *u, int note, int ch)
     if (mode == VM_POLY) {
         for (int k = 0; k < DD_NVOICE; k++) {
             voice_t *v = &u->v[k];
-            if (v->gate && v->note == note && (v->ch == ch || ci(u, P_TOUCH) != TM_MPE)) release_voice(u, v);
+            if (v->gate && v->note == note && (v->ch == ch || ci(u, P_TOUCH) != TM_MPE) && !v->held) key_up(u, v);
         }
         return;
     }
@@ -272,8 +280,8 @@ void dd_note_off(dd_t *u, int note, int ch)
             u->nstack--; break;
         }
     int n = mode == VM_MONO ? 1 : voices_allowed(u);
-    for (int k = n; k < DD_NVOICE; k++) if (u->v[k].gate && u->v[k].note == note) release_voice(u, &u->v[k]);
-    if (u->nstack == 0) { for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].gate) release_voice(u, &u->v[k]); return; }
+    for (int k = n; k < DD_NVOICE; k++) if (u->v[k].gate && u->v[k].note == note) key_up(u, &u->v[k]);
+    if (u->nstack == 0) { for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].gate) key_up(u, &u->v[k]); return; }
     if (was_top) {
         /* back to the key still held: glides there, no new attack */
         int back = u->stack[u->nstack - 1];
@@ -314,7 +322,18 @@ void dd_bend(dd_t *u, int ch, float val)
 }
 void dd_modwheel(dd_t *u, float v) { u->mw = clampf(v, 0, 1); }
 void dd_brightness(dd_t *u, float v) { u->cc74 = clampf(v, 0, 1); }
-void dd_sustain(dd_t *u, int on) { u->sustain = on; }
+void dd_sustain(dd_t *u, int on)
+{
+    u->sustain = on;
+    if (on) return;
+    /* pedal up: the held notes go into their release, at least as long as the SUSTAIN slider */
+    for (int k = 0; k < DD_NVOICE; k++) {
+        voice_t *v = &u->v[k];
+        if (!v->gate || !v->held) continue;
+        release_voice(u, v);
+        v->rel_override = dc_sustain(u->p[P_SUSTAIN]);
+    }
+}
 void dd_all_off(dd_t *u)
 {
     for (int k = 0; k < DD_NVOICE; k++) {
