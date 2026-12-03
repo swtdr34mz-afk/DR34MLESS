@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 0.5.1
 - The sustain pedal (CC 64) now holds the notes like on any keyboard; when it comes up they fade with their own release, at least as long as the SUSTAIN slider.
 
 ## 0.5.0
