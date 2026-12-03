@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- The sustain pedal (CC 64) now holds the notes like on any keyboard; when it comes up they fade with their own release, at least as long as the SUSTAIN slider.
+
 ## 0.5.0
 - New look: DR34MLESS's own night-city panel - a gunmetal chassis between black aluminium rails, every section a plate of its own, machined slider caps with a glowing inlay (amber for layer I, cyan for layer II), an amber display with new keys (WRITE, INIT, NEXT, PREV, LIST, MENU), the effects row built into the same chassis.
 - New names for the factory patches: the NIGHT CITY sounds (NEON DUSK, HIGHRISE BRASS, RAIN BLUES, AFTERGLOW, OLD PHOTOGRAPH, LATE LOUNGE, SKYLINE STRINGS, GLASS BELLS, NIGHT FLUTE, UNDERCITY and more). They sound as before and keep their places, so your projects still load the same patch.
