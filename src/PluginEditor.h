@@ -326,6 +326,7 @@ public:
     std::function<void(int)> onView;         /* (the editor's: the section zoom only on the panel) */
     int view() const { return proc.uiView.load(); }
     void touched(int index);
+    swtd::ParamWatch watch;  /* (controller and automation moves show in the display too) */
     void showHostMenu(int param);
     void choosePatch(juce::Component *near);
     void stepPatch(int d);
