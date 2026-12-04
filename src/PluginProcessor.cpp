@@ -152,6 +152,12 @@ void DdProcessor::uiNote(int note, float vel)
 void DdProcessor::handleMidi(const juce::MidiMessage &m)
 {
     int ch = m.getChannel() - 1;
+    if (m.isNoteOn() && splitLearn.exchange(false)) {
+        /* SPLIT POINT armed: this key is the lowest of the upper part */
+        float sp = (float)juce::jlimit(0, 60, m.getNoteNumber() - DD_SPLIT_LO);
+        dd_param(engine, P_SPLIT_NOTE, sp);
+        setValue(P_SPLIT_NOTE, sp);
+    }
     if (m.isNoteOn()) { dd_note_on(engine, m.getNoteNumber(), m.getFloatVelocity(), ch); midiActivity.store(1); }
     else if (m.isNoteOff()) dd_note_off(engine, m.getNoteNumber(), ch);
     else if (m.isPitchWheel()) dd_bend(engine, ch, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
@@ -209,7 +215,7 @@ void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
 
 /* -------------------------------------------------------------------------------- programs --- */
 /* (settings of the instrument, not of the sound: a new patch keeps them) */
-static bool keptOnProgramChange(int i) { return i == P_TUNE || i == P_VOLUME || i == P_EDIT_LAYER || i == P_TOUCH || i == P_RIBBON; }
+static bool keptOnProgramChange(int i) { return i == P_TUNE || i == P_VOLUME || i == P_EDIT_LAYER || i == P_TOUCH || i == P_RIBBON || i == P_SPLIT || i == P_SPLIT_NOTE; }
 
 void DdProcessor::setCurrentProgram(int index)
 {

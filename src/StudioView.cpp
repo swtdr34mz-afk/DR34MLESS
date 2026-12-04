@@ -779,6 +779,48 @@ SKnob *StudioView::knob(std::function<int()> t, const juce::String &label, float
     k->setBounds((int)std::lround(cx - w * 0.5f), (int)std::lround(cy - d * 0.5f - 8.0f), (int)w, (int)(d + 66.0f));
     return k;
 }
+/* LOW SPLIT's SPLIT POINT: shows the key; a click arms it (the next key played), the wheel moves it one key */
+class SplitPoint : public juce::Component
+{
+public:
+    explicit SplitPoint(Shell &s) : shell(s) {}
+    void paint(juce::Graphics &g) override
+    {
+        auto &F = Fonts::get();
+        auto r = getLocalBounds().toFloat().reduced(1.5f);
+        bool learn = shell.proc.splitLearn.load(), off = (int)std::lround(shell.proc.value(P_SPLIT)) == SP_OFF;
+        g.setColour(GLASS2); g.fillRoundedRectangle(r, 5.0f);
+        g.setColour(EDGE.brighter(0.2f)); g.drawRoundedRectangle(r, 5.0f, 1.0f);
+        if (learn) {
+            auto in = r.reduced(3.0f);
+            g.setGradientFill(juce::ColourGradient(C_PERF.withAlpha(0.05f), 0, in.getY(), C_PERF.withAlpha(0.24f), 0, in.getBottom(), false));
+            g.fillRoundedRectangle(in, 4.0f);
+        }
+        char t[32] = "";
+        dd_value_text(P_SPLIT_NOTE, shell.proc.value(P_SPLIT_NOTE), t, sizeof t);
+        bool blink = (juce::Time::getMillisecondCounter() / 300) % 2 == 0;
+        juce::String s = learn ? (blink ? juce::String("PLAY A KEY") : juce::String()) : "SPLIT  " + juce::String(t);
+        g.setFont(F.label(15.0f));
+        g.setColour(learn || !off ? TXT : DIM);
+        g.drawText(s, r, juce::Justification::centred);
+    }
+    void mouseDown(const juce::MouseEvent &) override
+    {
+        auto &p = shell.proc;
+        if (p.splitLearn.load()) p.splitLearn.store(false);
+        else { if ((int)std::lround(p.value(P_SPLIT)) == SP_OFF) p.setValue(P_SPLIT, (float)SP_OCT1); p.splitLearn.store(true); }
+        repaint();
+    }
+    void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
+    {
+        if (w.deltaY == 0) return;
+        shell.proc.setValue(P_SPLIT_NOTE, juce::jlimit(0.0f, dd_param_max(P_SPLIT_NOTE), shell.proc.value(P_SPLIT_NOTE) + (w.deltaY > 0 ? 1.0f : -1.0f)));
+        repaint();
+    }
+private:
+    Shell &shell;
+};
+
 SChoice *StudioView::choice(std::function<int()> t, const juce::String &label, juce::StringArray names, juce::Rectangle<float> r, Colour c, bool layer)
 {
     auto *k = new SChoice(shell, std::move(t), label, std::move(names), c);
@@ -940,7 +982,15 @@ void StudioView::build()
 
     ribbon = new Ribbon(shell);
     owned.emplace_back(ribbon); addAndMakeVisible(ribbon);
-    ribbon->setBounds(24, 1120, 2352, 100);
+    ribbon->setBounds(24, 1120, 1840, 100);
+
+    /* ---- LOW SPLIT: one more voice below the split point ---- */
+    cards.push_back({ { 1880, 1120, 496, 100 }, "LOW SPLIT", C_PERF, "09" });
+    choice(G(P_SPLIT), {}, { "OFF", "0", "-1", "-2" }, { 1900, 1160, 248, 44 }, C_PERF);
+    auto *sp = new SplitPoint(shell);
+    owned.emplace_back(sp); addAndMakeVisible(sp);
+    sp->setBounds(2160, 1160, 200, 44);
+    splitPt = sp;
 }
 
 void StudioView::paint(juce::Graphics &g)
@@ -1036,6 +1086,11 @@ void StudioView::tick()
     if (esig != feg->sig) { feg->sig = esig; feg->repaint(); }
     if (asig != aeg->sig) { aeg->sig = asig; aeg->repaint(); }
     if (std::abs(P.value(P_RIBBON) - ribbon->shownV) > 1e-6f) ribbon->repaint();
+    {
+        juce::String sig; sig << P.value(P_SPLIT) << "," << P.value(P_SPLIT_NOTE) << ",";
+        if (P.splitLearn.load()) sig << (int)((juce::Time::getMillisecondCounter() / 300) % 2);
+        if (sig != splitSig) { splitSig = sig; splitPt->repaint(); }
+    }
     /* the live parts: the signal while something sounds, the sub oscillator's lamp */
     if (scope && (P.voices.load() > 0 || P.meter.load() > 0.0005f)) scope->repaint();
     if (lfoLamp) {

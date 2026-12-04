@@ -60,6 +60,8 @@ enum {
     P_SWELL_TIME, P_SWELL_DEPTH, P_RIBBON, P_RIB_RANGE,
     /* the instrument (not the patch's) */
     P_TOUCH, P_TUNE, P_VOLUME, P_EDIT_LAYER,
+    /* LOW SPLIT: below the split point one more voice, the same sound, 0 / 1 / 2 octaves down */
+    P_SPLIT, P_SPLIT_NOTE,
     DD_NPARAM
 };
 #define P_MASTER P_COARSE
@@ -90,6 +92,8 @@ enum { PB_SUSTAIN1, PB_SUSTAIN2 };
 enum { MD_LFO_VCO, MD_LFO_VCF, MD_LFO_VCA, MD_BRIL, MD_PORTA, MD_PWM1, MD_PWM2, MD_PWM12, MD_DETUNE, MD_FEET1, MD_FEET2, NMD };
 enum { TM_CHANNEL, TM_LAST, TM_SWELL, TM_MPE };
 enum { EL_I, EL_II, EL_BOTH };
+enum { SP_OFF, SP_OCT0, SP_OCT1, SP_OCT2 };
+#define DD_SPLIT_LO 24                   /* P_SPLIT_NOTE's choice 0: C1 (MIDI 24) .. C6 */
 
 /* -------------------------------------------------------------------------------- the engine --- */
 typedef struct dd dd_t;

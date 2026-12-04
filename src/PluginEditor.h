@@ -128,6 +128,23 @@ public:
     bool down = false;
 };
 
+/* LOW SPLIT: OCTAVE steps OFF / 0 / -1 / -2 (its four lamps), SPLIT POINT arms it: the next key is the lowest of
+   the upper part (the readout blinks till then). The print around it is in the face. */
+class SplitBlock : public juce::Component
+{
+public:
+    SplitBlock(Shell &s, float octX, float ptX, float ledY, float btnY, float readY);
+    void paint(juce::Graphics &) override;
+    void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
+    void tick();
+    static constexpr float LED_DX = 22.0f;
+private:
+    Shell &shell;
+    RoundButton oct { "OCTAVE" }, point { "SPLIT POINT" };
+    float ox, px, ly, ry;
+    int shownSplit = -1, shownNote = -1, shownBlink = -1;
+};
+
 /* the OLED: 128 x 64 dots */
 class Oled : public juce::Component
 {
@@ -161,6 +178,7 @@ public:
     std::vector<Control *> controls;
 private:
     std::unique_ptr<juce::Component> phone;          /* PHONE: the phone remote's QR code */
+    std::unique_ptr<SplitBlock> split;               /* LOW SPLIT */
     std::vector<szoom::Section> topSections;          /* (VCO, VCF, VCA, TOUCH RESPONSE: both rows)*/
     Shell &shell;
     std::vector<std::unique_ptr<juce::Component>> owned;
@@ -296,6 +314,8 @@ private:
     FilterGraph *fg = nullptr;
     EnvGraph *feg = nullptr, *aeg = nullptr;
     Ribbon *ribbon = nullptr;
+    juce::Component *splitPt = nullptr;     /* LOW SPLIT's SPLIT POINT */
+    juce::String splitSig;
     struct Card { juce::Rectangle<float> r; juce::String title; juce::Colour c; juce::String code; };
     std::vector<Card> cards;
     struct Label { juce::Rectangle<float> r; juce::String s; float size; juce::Colour c; int just; };

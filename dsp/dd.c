@@ -8,6 +8,7 @@
  * zero-delay feedback) whose resonance gives way when they are driven hard (they do not self-oscillate, as the
  * old ones did not). Each oscillator has its own small error and, with DRIFT, wanders. */
 #include "dd.h"
+#define NV_ALL (DD_NVOICE + 1)      /* the voices and LOW SPLIT's */
 #include "curves.h"
 #include "fx.h"
 #include <math.h>
@@ -56,7 +57,8 @@ typedef struct {
 struct dd {
     float sr, isr;
     float p[DD_NPARAM];
-    voice_t v[DD_NVOICE];
+    voice_t v[DD_NVOICE + 1];       /* the last: LOW SPLIT's voice */
+    int sstack[8]; float sstack_vel[8]; int nsstack;   /* LOW SPLIT: the keys held below the split point */
     uint32_t clock;
     int last_note; float last_pitch; int have_last;
     int stack[16]; int nstack;      /* mono / unison: the held keys, newest last */
@@ -102,7 +104,7 @@ dd_t *dd_new(float sr)
     if (!u) return 0;
     u->rng = 0x5eed1234u;
     for (int i = 0; i < DD_NPARAM; i++) u->p[i] = dd_param_info(i)->def;
-    for (int k = 0; k < DD_NVOICE; k++)
+    for (int k = 0; k < NV_ALL; k++)
         for (int l = 0; l < DD_NLAYER; l++) {
             u->v[k].L[l].slop = (frand(&u->rng) - 0.5f) * 5.0f;
             u->v[k].L[l].pwm_ph = frand(&u->rng);
@@ -126,7 +128,7 @@ void dd_set_rate(dd_t *u, float sr)
     if (u->fx_ok) dd_fx_free(&u->fx);
     u->fx_ok = dd_fx_init(&u->fx, sr);
     u->sr = sr; u->isr = 1.0f / sr;
-    for (int k = 0; k < DD_NVOICE; k++) {
+    for (int k = 0; k < NV_ALL; k++) {
         voice_t *v = &u->v[k];
         v->active = v->gate = 0;
         for (int l = 0; l < DD_NLAYER; l++) {
@@ -135,7 +137,7 @@ void dd_set_rate(dd_t *u, float sr)
             L->aenv = 0; L->ast = ES_OFF; L->fenv = 0; L->fst = ES_OFF;
         }
     }
-    u->nstack = 0;
+    u->nstack = 0; u->nsstack = 0;
 }
 
 static void release_voice(dd_t *u, voice_t *v);
@@ -145,9 +147,10 @@ void dd_param(dd_t *u, int p, float v)
     /* a new voice mode, or fewer voices (a new patch, while keys are held): what still sounds is let go - else a
        note held across it would never be released (its key no longer reaches it) */
     if ((p == P_VMODE && lroundf(v) != lroundf(u->p[p])) || (p == P_VOICES && v < u->p[p])) {
-        for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].gate) release_voice(u, &u->v[k]);
-        u->nstack = 0;
+        for (int k = 0; k < NV_ALL; k++) if (u->v[k].gate) release_voice(u, &u->v[k]);
+        u->nstack = 0; u->nsstack = 0;
     }
+    if (p == P_SPLIT && lroundf(v) != lroundf(u->p[p]) && u->v[DD_NVOICE].gate) { release_voice(u, &u->v[DD_NVOICE]); u->nsstack = 0; }
     u->p[p] = v;
     if (p == P_ATK_MAX || p == P_DR_MAX)
         dd_text_times(DC_ATK_MAX[(int)clampf(u->p[P_ATK_MAX], 0, 6)], DC_DR_MAX[(int)clampf(u->p[P_DR_MAX], 0, 3)]);
@@ -232,13 +235,48 @@ static void push_key(dd_t *u, int note, float vel, int ch)
 
 static int any_gate(const dd_t *u)
 {
-    for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].gate) return 1;
+    for (int k = 0; k < NV_ALL; k++) if (u->v[k].gate) return 1;
     return 0;
+}
+
+/* LOW SPLIT: one voice of its own, last note, the keys below the split point */
+static int split_on(const dd_t *u) { return ci(u, P_SPLIT) != SP_OFF; }
+static int split_key(const dd_t *u, int note) { return split_on(u) && note < DD_SPLIT_LO + ci(u, P_SPLIT_NOTE); }
+static void split_play(dd_t *u, int note, float vel, int ch)
+{
+    voice_t *v = &u->v[DD_NVOICE];
+    int down = 12 * (ci(u, P_SPLIT) - SP_OCT0);
+    int was = v->active; float from = v->pitch;
+    start_voice(u, v, note - down, vel, ch, 0.0f);
+    /* it glides from its own last note, never from the upper part's */
+    v->pitch = was && dc_porta(clampf(u->p[P_PORTA] + mw_to(u, MD_PORTA), 0, 1)) > 0.0f ? from : v->target;
+}
+static void split_off(dd_t *u, int note)
+{
+    for (int i = 0; i < u->nsstack; i++)
+        if (u->sstack[i] == note) {
+            int was_top = i == u->nsstack - 1;
+            memmove(&u->sstack[i], &u->sstack[i + 1], sizeof(int) * (size_t)(u->nsstack - i - 1));
+            memmove(&u->sstack_vel[i], &u->sstack_vel[i + 1], sizeof(float) * (size_t)(u->nsstack - i - 1));
+            u->nsstack--;
+            voice_t *v = &u->v[DD_NVOICE];
+            if (u->nsstack == 0) { if (v->gate) key_up(u, v); }
+            else if (was_top) split_play(u, u->sstack[u->nsstack - 1], u->sstack_vel[u->nsstack - 1], v->ch);
+            return;
+        }
 }
 
 void dd_note_on(dd_t *u, int note, float vel, int ch)
 {
     if (vel <= 0.0f) { dd_note_off(u, note, ch); return; }
+    if (split_key(u, note)) {
+        if (!any_gate(u) && u->fx_ok) dd_fx_ring_trigger(&u->fx);
+        for (int i = 0; i < u->nsstack; i++) if (u->sstack[i] == note) { split_off(u, note); break; }
+        if (u->nsstack >= 8) { memmove(u->sstack, u->sstack + 1, sizeof(int) * 7); memmove(u->sstack_vel, u->sstack_vel + 1, sizeof(float) * 7); u->nsstack = 7; }
+        u->sstack[u->nsstack] = note; u->sstack_vel[u->nsstack] = vel; u->nsstack++;
+        split_play(u, note, vel, ch);
+        return;
+    }
     if (!any_gate(u) && u->fx_ok) dd_fx_ring_trigger(&u->fx);
     int mode = ci(u, P_VMODE);
     if (mode == VM_POLY) {
@@ -263,6 +301,7 @@ void dd_note_on(dd_t *u, int note, float vel, int ch)
 
 void dd_note_off(dd_t *u, int note, int ch)
 {
+    for (int i = 0; i < u->nsstack; i++) if (u->sstack[i] == note) { split_off(u, note); return; }
     int mode = ci(u, P_VMODE);
     if (mode == VM_POLY) {
         for (int k = 0; k < DD_NVOICE; k++) {
@@ -327,7 +366,7 @@ void dd_sustain(dd_t *u, int on)
     u->sustain = on;
     if (on) return;
     /* pedal up: the held notes go into their release, at least as long as the SUSTAIN slider */
-    for (int k = 0; k < DD_NVOICE; k++) {
+    for (int k = 0; k < NV_ALL; k++) {
         voice_t *v = &u->v[k];
         if (!v->gate || !v->held) continue;
         release_voice(u, v);
@@ -336,12 +375,12 @@ void dd_sustain(dd_t *u, int on)
 }
 void dd_all_off(dd_t *u)
 {
-    for (int k = 0; k < DD_NVOICE; k++) {
+    for (int k = 0; k < NV_ALL; k++) {
         voice_t *v = &u->v[k];
         v->gate = 0; v->active = 0;
         for (int l = 0; l < DD_NLAYER; l++) { v->L[l].aenv = 0; v->L[l].ast = ES_OFF; v->L[l].fst = ES_OFF; memset(&v->L[l].hp, 0, sizeof(svf_t)); memset(&v->L[l].lp, 0, sizeof(svf_t)); }
     }
-    u->nstack = 0;
+    u->nstack = 0; u->nsstack = 0;
     if (u->fx_ok) dd_fx_clear(&u->fx);
 }
 
@@ -560,11 +599,11 @@ void dd_render(dd_t *u, float *l, float *r, int n)
         memset(u->mono, 0, sizeof(float) * (size_t)m);
         /* the mono sub oscillator */
         float at_max = 0;
-        for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].active && u->v[k].at > at_max) at_max = u->v[k].at;
+        for (int k = 0; k < NV_ALL; k++) if (u->v[k].active && u->v[k].at > at_max) at_max = u->v[k].at;
         float lhz = dc_lfo(u->p[P_LFO_SPEED]) * (1.0f + 2.5f * u->p[P_TR_SPEED] * at_max);
         for (int t = 0; t * CTL < m; t++) u->lfo_tab[t] = lfo_value(u, &u->lfo_ph, &u->lfo_rand, lhz, (float)CTL * u->isr);
         u->lfo_now = u->lfo_tab[0];
-        for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].active) render_voice(u, &u->v[k], u->mono, m);
+        for (int k = 0; k < NV_ALL; k++) if (u->v[k].active) render_voice(u, &u->v[k], u->mono, m);
         /* the level (the menu's PRESET VOLUME), the expander, SPACE, VOLUME */
         float g = powf(10.0f, dc_db6(u->p[P_PRESET_VOL]) / 20.0f);
         for (int i = 0; i < m; i++) u->mono[i] *= g;
@@ -595,7 +634,7 @@ void dd_render(dd_t *u, float *l, float *r, int n)
 int dd_active(const dd_t *u)
 {
     int c = 0;
-    for (int k = 0; k < DD_NVOICE; k++) c += u->v[k].active;
+    for (int k = 0; k < NV_ALL; k++) c += u->v[k].active;
     return c;
 }
 float dd_voice_level(const dd_t *u, int k)
