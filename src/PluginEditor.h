@@ -314,6 +314,8 @@ private:
     FilterGraph *fg = nullptr;
     EnvGraph *feg = nullptr, *aeg = nullptr;
     Ribbon *ribbon = nullptr;
+    juce::Component *splitPt = nullptr;     /* LOW SPLIT's SPLIT POINT */
+    juce::String splitSig;
     struct Card { juce::Rectangle<float> r; juce::String title; juce::Colour c; juce::String code; };
     std::vector<Card> cards;
     struct Label { juce::Rectangle<float> r; juce::String s; float size; juce::Colour c; int just; };

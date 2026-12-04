@@ -8,7 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
-- New LOW SPLIT block on the panel: OCTAVE turns on one extra voice below the split point, the same sound at 0, -1 or -2 octaves (last-note, with its own glide). SPLIT POINT: press it, then play a key - that key is the lowest of the upper part (mouse wheel on the readout moves it by one key). Kept when you change patches.
+- New LOW SPLIT block on the panel and in STUDIO VIEW (next to the ribbon): OCTAVE turns on one extra voice below the split point, the same sound at 0, -1 or -2 octaves (last-note, with its own glide). SPLIT POINT: press it, then play a key - that key is the lowest of the upper part (mouse wheel on the readout moves it by one key). Kept when you change patches.
 
 ## 0.5.3
 - The display now also shows what you turn on a MIDI controller (MIDI learn) or what host automation moves: name and value, just like turning a knob with the mouse.
