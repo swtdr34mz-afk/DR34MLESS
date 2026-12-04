@@ -260,6 +260,7 @@ void Shell::startWrite(juce::Component *near)
 
 void Shell::timerCallback()
 {
+    if (int p = watch.poll(proc); p >= 0) touched(p);
     if (view() == 0) panel.tick(); else studio.tick();
 }
 
