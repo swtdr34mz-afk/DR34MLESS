@@ -167,6 +167,63 @@ void RoundButton::paint(juce::Graphics &g)
     g.setColour(Colour(0x30ffffff)); g.drawRoundedRectangle(k.reduced(0.5f), rr, 0.6f);
 }
 
+/* ----------------------------------------------------------------------------- LOW SPLIT --- */
+SplitBlock::SplitBlock(Shell &s, float octX, float ptX, float ledY, float btnY, float readY)
+    : shell(s), ox(octX), px(ptX), ly(ledY), ry(readY)
+{
+    for (auto *b : { &oct, &point }) addAndMakeVisible(b);
+    oct.setBounds((int)std::lround(ox - 22), (int)std::lround(btnY - 22), 44, 44);
+    point.setBounds((int)std::lround(px - 22), (int)std::lround(btnY - 22), 44, 44);
+    oct.onPress = [this] {
+        int v = ((int)std::lround(shell.proc.value(P_SPLIT)) + 1) % 4;
+        shell.proc.setValue(P_SPLIT, (float)v);
+        if (v == SP_OFF) shell.proc.splitLearn.store(false);
+        tick();
+    };
+    point.onPress = [this] {
+        auto &p = shell.proc;
+        if (p.splitLearn.load()) { p.splitLearn.store(false); tick(); return; }
+        if ((int)std::lround(p.value(P_SPLIT)) == SP_OFF) p.setValue(P_SPLIT, (float)SP_OCT1);   /* (arming it turns it on) */
+        p.splitLearn.store(true);
+        tick();
+    };
+}
+
+void SplitBlock::paint(juce::Graphics &g)
+{
+    int sp = (int)std::lround(shell.proc.value(P_SPLIT));
+    for (int i = 0; i < 4; i++)
+        dd_art::led(g, { ox + ((float)i - 1.5f) * LED_DX, ly }, 4.2f, juce::Colour(0xffff9a3a), i == sp ? 1.0f : 0.0f);
+    /* the readout: a small amber window */
+    juce::Rectangle<float> r(px - 34, ry - 13, 68, 26);
+    g.setColour(juce::Colour(0xff050506)); g.fillRoundedRectangle(r.expanded(2.0f), 4.0f);
+    g.setColour(juce::Colour(0xff160c04)); g.fillRoundedRectangle(r, 3.0f);
+    bool learn = shell.proc.splitLearn.load(), blinkOn = (juce::Time::getMillisecondCounter() / 300) % 2 == 0;
+    char t[32] = "";
+    dd_value_text(P_SPLIT_NOTE, shell.proc.value(P_SPLIT_NOTE), t, sizeof t);
+    juce::String s = learn ? (blinkOn ? juce::String("KEY?") : juce::String()) : juce::String(t);
+    float a = sp == SP_OFF && !learn ? 0.35f : 1.0f;
+    g.setFont(Fonts::get().label(17.0f));
+    g.setColour(juce::Colour(0x50ff9a3a).withMultipliedAlpha(a)); g.drawText(s, r.translated(0.0f, 0.6f).expanded(1.0f), juce::Justification::centred);
+    g.setColour(juce::Colour(0xffffb85c).withMultipliedAlpha(a)); g.drawText(s, r, juce::Justification::centred);
+    dd_art::oledGlass(g, r);
+}
+
+void SplitBlock::mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWheelDetails &w)
+{
+    if (w.deltaY == 0 || e.position.x < px - 50) return;
+    float v = juce::jlimit(0.0f, dd_param_max(P_SPLIT_NOTE), shell.proc.value(P_SPLIT_NOTE) + (w.deltaY > 0 ? 1.0f : -1.0f));
+    shell.proc.setValue(P_SPLIT_NOTE, v);
+    tick();
+}
+
+void SplitBlock::tick()
+{
+    int sp = (int)std::lround(shell.proc.value(P_SPLIT)), nt = (int)std::lround(shell.proc.value(P_SPLIT_NOTE));
+    int bl = shell.proc.splitLearn.load() ? (int)((juce::Time::getMillisecondCounter() / 300) % 2) : -1;
+    if (sp != shownSplit || nt != shownNote || bl != shownBlink) { shownSplit = sp; shownNote = nt; shownBlink = bl; repaint(); }
+}
+
 /* ---------------------------------------------------------------------------------- OLED --- */
 void Oled::clear() { memset(fb, 0, sizeof fb); }
 void Oled::fill(int x, int y, int w, int h, uint8_t v)
@@ -554,6 +611,21 @@ void PanelView::build()
         slider(G(P_RIBBON), "RIBBON", col(), trackY, CAP_STEEL, EXP_LEN, "UP", "DOWN");
         slider(G(P_TUNE), "TUNE", col(), trackY, CAP_DARK, EXP_LEN, "+", "-");
         group(a, x, "PERFORMANCE");
+        /* LOW SPLIT: two keys, the octave's lamps, the split point's readout */
+        x += gw; a = x;
+        {
+            float c1 = col(104), c2 = col(112), top = EXP_Y + 40.0f;
+            float ledY = trackY - 14.0f, btnY = trackY + 52.0f, readY = trackY - 14.0f;
+            const char *ln[4] = { "OFF", "0", "-1", "-2" };
+            for (int i = 0; i < 4; i++) text(c1 + ((float)i - 1.5f) * SplitBlock::LED_DX, ledY - 22.0f, ln[i], 11.0f);
+            text(c1, btnY + 42.0f, "OCTAVE", 15.5f);
+            text(c2, btnY + 42.0f, "SPLIT POINT", 15.5f);
+            text(c2, readY - 22.0f, "LEARN", 11.0f);
+            split = std::make_unique<SplitBlock>(shell, c1 - a, c2 - a, ledY - top, btnY - top, readY - top);
+            split->setBounds((int)a, (int)top, (int)(x - a), 190);
+            addAndMakeVisible(*split);
+        }
+        group(a, x, "LOW SPLIT");
         /* the view: a button with its lamp */
         auto *b = new RoundButton("STUDIO");
         owned.emplace_back(b); addAndMakeVisible(b);
@@ -898,6 +970,7 @@ void PanelView::paint(juce::Graphics &g)
 
 void PanelView::tick()
 {
+    if (split) split->tick();
     for (auto *c : controls) if (c->changed()) c->repaint();
     if (oled.refresh()) oled.repaint();
 }

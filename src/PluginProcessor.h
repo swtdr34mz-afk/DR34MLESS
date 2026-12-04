@@ -73,6 +73,7 @@ public:
     std::atomic<int> scopeAt{0};
     std::atomic<int> voices{0};
     std::atomic<int> midiActivity{0};
+    std::atomic<bool> splitLearn{false};        /* SPLIT POINT pressed: the next key sets it */
 
 private:
     dd_t *engine = nullptr;
