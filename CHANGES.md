@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 0.5.5
 - Fix: A patch you wrote as USER no longer jumps back to the last factory patch when you load it (Cubase and other VST3 hosts). (Thanks Non Person for the report!)
 - Fix: Loading a DAW preset (e.g. Cubase's own preset browser) now also shows the name of the patch it was saved with, not the patch you had open before.
 
