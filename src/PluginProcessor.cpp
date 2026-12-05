@@ -46,7 +46,7 @@ DdProcessor::DdProcessor()
     }
     for (int v = 0; v < DD_NVOICE; v++) voiceMeter[v].store(0);
     engine = dd_new(44100.0f);
-    program = 1;
+    program = 1; hostProgram = 1; shownName = DD_PRESETS[1].name;
     uiScale.store(lastScale());
     uiView.store(lastView());
     loadUserPresets();
@@ -75,11 +75,11 @@ void DdProcessor::setupRemote()
         remote.addParam(paramId(p), label, "EFFECTS");
     remote.addAction("alloff", "All Off", "MASTER", [this] { panicRequest = 1; }, K::pad);
     remote.setPresetHooks([this](int d) {
-                              const int n = getNumPrograms();
+                              const int n = numPatches();
                               if (n > 0)
-                                  setCurrentProgram((juce::jlimit(0, n - 1, program) + d + n) % n);
+                                  loadPatch((juce::jlimit(0, n - 1, program) + d + n) % n);
                           },
-                          [this] { return getProgramName(program); });
+                          [this] { return currentName(); });
     remote.start();
 }
 
@@ -219,8 +219,23 @@ static bool keptOnProgramChange(int i) { return i == P_TUNE || i == P_VOLUME || 
 
 void DdProcessor::setCurrentProgram(int index)
 {
-    if (index < 0 || index >= getNumPrograms()) return;
+    /* from the host: the program it already shows is no change (it echoes its own value back, after a state too) */
+    if (index < 0 || index >= DD_NPRESETS || index == getCurrentProgram()) return;
+    loadPatch(index);
+}
+
+juce::String DdProcessor::patchName(int index) const
+{
+    if (index >= 0 && index < DD_NPRESETS) return DD_PRESETS[index].name;
+    if (index >= DD_NPRESETS && index < numPatches()) return userPresets[(size_t)(index - DD_NPRESETS)].name;
+    return {};
+}
+
+void DdProcessor::loadPatch(int index)
+{
+    if (index < 0 || index >= numPatches()) return;
     program = index;
+    shownName = patchName(index);
     std::vector<float> v((size_t)DD_NPARAM);
     if (index < DD_NPRESETS) dd_preset_values(index, v.data());
     else v = userPresets[(size_t)(index - DD_NPRESETS)].v;
@@ -229,14 +244,12 @@ void DdProcessor::setCurrentProgram(int index)
         auto *p = params[(size_t)i];
         p->setValueNotifyingHost(p->convertTo0to1(v[(size_t)i]));
     }
-    updateHostDisplay(ChangeDetails().withProgramChanged(true));
+    if (index < DD_NPRESETS) { hostProgram = index; updateHostDisplay(ChangeDetails().withProgramChanged(true)); }
 }
 
 const juce::String DdProcessor::getProgramName(int index)
 {
-    if (index >= 0 && index < DD_NPRESETS) return DD_PRESETS[index].name;
-    if (index >= DD_NPRESETS && index < getNumPrograms()) return userPresets[(size_t)(index - DD_NPRESETS)].name;
-    return {};
+    return index >= 0 && index < DD_NPRESETS ? juce::String(DD_PRESETS[index].name) : juce::String();
 }
 
 juce::File DdProcessor::presetFolder()
@@ -278,7 +291,7 @@ int DdProcessor::savePreset(const juce::String &name)
     for (size_t i = 0; i < userPresets.size(); i++)
         if (userPresets[i].name == clean) {
             program = DD_NPRESETS + (int)i;
-            updateHostDisplay(ChangeDetails().withProgramChanged(true));
+            shownName = clean;
             return program;
         }
     return -1;
@@ -296,6 +309,8 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
+    xml->setAttribute("hostProgram", hostProgram);
+    xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
     xml->setAttribute("uiView", uiView.load());
     copyXmlToBinary(*xml, dest);
@@ -305,7 +320,14 @@ void DdProcessor::setStateInformation(const void *data, int size)
 {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
-    program = juce::jlimit(0, getNumPrograms() - 1, xml->getIntAttribute("program", 1));
+    program = juce::jlimit(0, numPatches() - 1, xml->getIntAttribute("program", 1));
+    hostProgram = juce::jlimit(0, DD_NPRESETS - 1, xml->getIntAttribute("hostProgram", program < DD_NPRESETS ? program : 0));
+    if (program < DD_NPRESETS) hostProgram = program;
+    shownName = xml->getStringAttribute("patchName", patchName(program));
+    /* a user patch: find it by its name (the folder may have changed since) */
+    if (xml->hasAttribute("patchName") && program >= DD_NPRESETS && patchName(program) != shownName)
+        for (int i = DD_NPRESETS; i < numPatches(); i++)
+            if (patchName(i) == shownName) { program = i; break; }
     uiScale.store(xml->hasAttribute("uiScale") ? (float)juce::jlimit(0.35, 1.3, xml->getDoubleAttribute("uiScale")) : lastScale());
     uiView.store(juce::jlimit(0, 1, xml->getIntAttribute("uiView", lastView())));
     apvts.replaceState(juce::ValueTree::fromXml(*xml));

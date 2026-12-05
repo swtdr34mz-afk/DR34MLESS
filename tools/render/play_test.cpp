@@ -22,7 +22,7 @@ int main(int argc, char **argv)
         if (only >= 0 && p != only) continue;
         DdProcessor proc;
         proc.prepareToPlay(SR, B);
-        proc.setCurrentProgram(p);
+        proc.loadPatch(p);
         float pv[DD_NPARAM]; dd_preset_values(p, pv);
         int off = 0;
         for (int i = 0; i < DD_NPARAM; i++) {
@@ -92,15 +92,15 @@ int main(int argc, char **argv)
                     /* two keys at a time, as a chord is played */
                     if (b % 6 == 0) { m.addEvent(juce::MidiMessage::noteOn(1, loop[step % 4], (juce::uint8)90), 3); m.addEvent(juce::MidiMessage::noteOn(1, loop[step % 4] - 12, (juce::uint8)80), 3); }
                     if (b % 6 == 4) { m.addEvent(juce::MidiMessage::noteOff(1, loop[step % 4]), 5); m.addEvent(juce::MidiMessage::noteOff(1, loop[step % 4] - 12), 5); step++; }
-                    if (b == 8) proc.setCurrentProgram(p);              /* (a key is down right now) */
+                    if (b == 8) proc.loadPatch(p);              /* (a key is down right now) */
                     block(m);
                 }
             }
         /* the last: from a poly patch to a mono one (CLARINET) with a chord down, and there it stays */
-        proc.setCurrentProgram(1);
+        proc.loadPatch(1);
         { juce::MidiBuffer m; for (int n : loop) m.addEvent(juce::MidiMessage::noteOn(1, n, (juce::uint8)90), 0); block(m); }
         for (int b = 0; b < 20; b++) { juce::MidiBuffer e; block(e); }
-        proc.setCurrentProgram(21);
+        proc.loadPatch(21);
         for (int b = 0; b < 20; b++) { juce::MidiBuffer e; block(e); }
         { juce::MidiBuffer m; for (int n : loop) { m.addEvent(juce::MidiMessage::noteOff(1, n), 0); m.addEvent(juce::MidiMessage::noteOff(1, n - 12), 0); } block(m); }
         for (int b = 0; b < SR * 14 / B; b++) { juce::MidiBuffer e; block(e); }

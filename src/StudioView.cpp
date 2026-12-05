@@ -1020,14 +1020,14 @@ void StudioView::paint(juce::Graphics &g)
             g.reduceClipRegion(r.toNearestInt());
             for (float y = r.getY() + 1.5f; y < r.getBottom(); y += 3.0f) { g.setColour(Colour(0x08ffb347)); g.fillRect(r.getX(), y, r.getWidth(), 0.6f); }
         }
-        int prog = P.getCurrentProgram();
+        int prog = P.currentPatch();
         juce::String cat = prog < DD_NPRESETS ? juce::String(DD_PRESETS[prog].category) : "USER";
         g.setFont(mono(13.0f));
         g.setColour(C_ENV.withAlpha(0.6f));
         g.drawText(cat, r.reduced(14, 7), juce::Justification::topLeft);
         g.drawText((prog < DD_NPRESETS ? "F" : "U") + juce::String(prog < DD_NPRESETS ? prog : prog - DD_NPRESETS + 1).paddedLeft('0', 3), r.reduced(14, 7), juce::Justification::topRight);
         g.setFont(F.heading(32.0f));
-        glowText(g, P.getProgramName(prog), r.reduced(14, 4).withTrimmedTop(16), juce::Justification::centredLeft, C_ENV, 1.4f);
+        glowText(g, P.currentName(), r.reduced(14, 4).withTrimmedTop(16), juce::Justification::centredLeft, C_ENV, 1.4f);
         corners(g, r.reduced(3.0f), C_ENV.withAlpha(0.5f), 7.0f, 1.0f);
     }
     if (flash.isNotEmpty() && juce::Time::getMillisecondCounter() - flashAt < 2500) {
@@ -1097,7 +1097,7 @@ void StudioView::tick()
         auto *lamp = static_cast<LfoLamp *>(lfoLamp);
         if (std::abs(0.5f + 0.5f * P.lfoMeter.load() - lamp->shown) > 0.02f) lamp->repaint();
     }
-    int prog = P.getCurrentProgram();
+    int prog = P.currentPatch();
     static juce::uint32 lastFlash = 0;
     juce::uint32 now = juce::Time::getMillisecondCounter();
     bool flashChange = flashAt != lastFlash || (flash.isNotEmpty() && now - flashAt > 2500 && now - flashAt < 2600);

@@ -30,8 +30,10 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 20.0; }
 
-    int getNumPrograms() override { return DD_NPRESETS + (int)userPresets.size(); }
-    int getCurrentProgram() override { return program; }
+    /* the host sees the factory patches only: its program list keeps its length when the user writes a patch
+       (a longer list than the host knows made it pull the patch back to the last factory one) */
+    int getNumPrograms() override { return DD_NPRESETS; }
+    int getCurrentProgram() override { return program < DD_NPRESETS ? program : hostProgram; }
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String &) override {}
@@ -45,6 +47,12 @@ public:
     static juce::File presetFolder();
     void loadUserPresets();
     int savePreset(const juce::String &name);
+    /* the panel's patches: factory, then the user's */
+    int numPatches() const { return DD_NPRESETS + (int)userPresets.size(); }
+    int currentPatch() const { return program; }
+    juce::String patchName(int index) const;
+    juce::String currentName() const { return shownName; }   /* also the name a restored state (a DAW preset) carries */
+    void loadPatch(int index);
     void copyLayer(int from, int to);
 
     juce::AudioProcessorValueTreeState apvts;
@@ -81,7 +89,8 @@ private:
     std::vector<std::atomic<float> *> raw;
     float sent[DD_NPARAM];
     std::vector<float> scratch;
-    int program = 0;
+    int program = 0, hostProgram = 0;
+    juce::String shownName { "INIT" };
     juce::CriticalSection stateLock;
     juce::SpinLock uiLock;
     std::vector<std::pair<int, float>> uiNotes;
