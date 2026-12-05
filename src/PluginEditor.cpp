@@ -143,7 +143,7 @@ void Shell::choosePatch(juce::Component *near)
     juce::PopupMenu m;
     juce::StringArray cats;
     for (int i = 0; i < DD_NPRESETS; i++) cats.addIfNotAlreadyThere(DD_PRESETS[i].category);
-    int cur = proc.getCurrentProgram();
+    int cur = proc.currentPatch();
     for (auto &c : cats) {
         juce::PopupMenu sub;
         for (int i = 0; i < DD_NPRESETS; i++)
@@ -159,14 +159,14 @@ void Shell::choosePatch(juce::Component *near)
     juce::Component::SafePointer<Shell> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(near), [self](int r) {
         if (self == nullptr || r <= 0) return;
-        self->proc.setCurrentProgram(r - 1);
+        self->proc.loadPatch(r - 1);
     });
 }
 
 void Shell::stepPatch(int d)
 {
-    int n = proc.getNumPrograms();
-    proc.setCurrentProgram(((proc.getCurrentProgram() + d) % n + n) % n);
+    int n = proc.numPatches();
+    proc.loadPatch(((proc.currentPatch() + d) % n + n) % n);
 }
 
 /* the settings (the menu): each a list of its values */
@@ -250,7 +250,7 @@ void Shell::startWrite(juce::Component *near)
     }
     auto b = near ? getLocalArea(near, near->getLocalBounds()) : juce::Rectangle<int>(W / 2 - 250, H / 2 - 40, 500, 80);
     nameEntry->setBounds(juce::Rectangle<int>(b.getCentreX() - 260, b.getBottom() + 12, 520, 70).constrainedWithin(getLocalBounds()));
-    juce::String nm = proc.getProgramName(proc.getCurrentProgram());
+    juce::String nm = proc.currentName();
     nameEntry->setText(nm == "INIT" ? "" : nm, false);
     nameEntry->setVisible(true);
     nameEntry->toFront(true);

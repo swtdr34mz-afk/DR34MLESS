@@ -257,7 +257,7 @@ void Oled::compose()
     clear();
     auto &P = shell.proc;
     juce::uint32 now = juce::Time::getMillisecondCounter();
-    int prog = P.getCurrentProgram();
+    int prog = P.currentPatch();
     if (shell.message.isNotEmpty() && now - shell.messageAt < 1800) {
         text(2, 4, "MESSAGE");
         fill(0, 13, DW, 1);
@@ -299,7 +299,7 @@ void Oled::compose()
         if (P.voiceMeter[v].load() > 0.002f) fill(x, 2, 5, 6); else frame(x, 2, 5, 6);
     }
     fill(0, 11, DW, 1);
-    juce::String name = P.getProgramName(prog).toUpperCase();
+    juce::String name = P.currentName().toUpperCase();
     if (name.length() <= 10) text(64 - name.length() * 6, 17, name, 2);
     else { text(64 - juce::jmin(21, name.length()) * 3, 21, name.substring(0, 21)); }
     juce::String cat = prog < DD_NPRESETS ? juce::String(DD_PRESETS[prog].category) : "USER";
@@ -554,7 +554,7 @@ void PanelView::build()
             text(cx, 908, names[k], 10.5f);
             switch (k) {
             case 0: b->onPress = [this] { shell.startWrite(&oled); }; break;
-            case 1: b->onPress = [this] { shell.proc.setCurrentProgram(0); shell.say("INIT"); }; break;
+            case 1: b->onPress = [this] { shell.proc.loadPatch(0); shell.say("INIT"); }; break;
             case 2: b->onPress = [this] { shell.stepPatch(1); }; break;
             case 3: b->onPress = [this] { shell.stepPatch(-1); }; break;
             case 4: b->onPress = [this] { shell.choosePatch(&oled); }; break;

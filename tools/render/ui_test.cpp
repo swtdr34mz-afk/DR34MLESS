@@ -40,12 +40,40 @@ int main()
         proc.setValue(P_EDIT_LAYER, EL_II);
         k.setValue(0.2f);
         check(std::abs(proc.value(LP(1, LP_LPF)) - 0.2f) < 0.01f && std::abs(proc.value(LP(0, LP_LPF)) - 0.5f) < 0.01f, "LAYER II: only layer II");
-        int before = proc.getCurrentProgram();
+        int before = proc.currentPatch();
         sh.stepPatch(1);
-        check(proc.getCurrentProgram() == before + 1, "the next patch");
+        check(proc.currentPatch() == before + 1, "the next patch");
         proc.setValue(P_TOUCH, TM_SWELL);
         sh.stepPatch(1);
         check((int)proc.value(P_TOUCH) == TM_SWELL, "a new patch keeps PRESSURE FROM");
+    }
+    {
+        /* patches: a written user patch stays when the host echoes its program back; a DAW state brings its name */
+        auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("dd_ui_test_home");
+        tmp.deleteRecursively(); tmp.createDirectory();
+        setenv("HOME", tmp.getFullPathName().toRawUTF8(), 1);
+        DdProcessor proc;
+        proc.loadPatch(3);
+        proc.setValue(LP(0, LP_LPF), 0.123f);
+        int u = proc.savePreset("my pad");
+        check(u >= DD_NPRESETS && proc.currentName() == "MY PAD", "WRITE: the user patch is current");
+        proc.loadPatch(5);
+        proc.loadPatch(u);
+        proc.setCurrentProgram(proc.getCurrentProgram());            /* the host's echo */
+        check(proc.currentPatch() == u && std::abs(proc.value(LP(0, LP_LPF)) - 0.123f) < 0.002f, "a user patch: loaded, and it stays");
+        check(proc.getNumPrograms() == DD_NPRESETS, "the host's program list keeps its length");
+        proc.loadPatch(7);
+        proc.setValue(LP(0, LP_LPF), 0.777f);
+        juce::MemoryBlock st; proc.getStateInformation(st);
+        juce::String n7 = proc.currentName();
+        proc.loadPatch(9);
+        proc.setStateInformation(st.getData(), (int)st.getSize());
+        proc.setCurrentProgram(7);                                   /* the host restores its program too */
+        check(proc.currentName() == n7 && std::abs(proc.value(LP(0, LP_LPF)) - 0.777f) < 0.002f, "a DAW preset: its sound and its name");
+        proc.loadPatch(u); proc.getStateInformation(st);
+        proc.loadPatch(2); proc.setStateInformation(st.getData(), (int)st.getSize());
+        check(proc.currentPatch() == u && proc.currentName() == "MY PAD", "a DAW preset of a user patch: its name");
+        tmp.deleteRecursively();
     }
     std::printf(fails ? "%d FAILED\n" : "all ok\n", fails);
     return fails ? 1 : 0;

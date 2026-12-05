@@ -23,7 +23,7 @@ int main(int argc, char **argv)
         if (t.size() == 3) moves.push_back({ t[0].getIntValue(), t[1].getFloatValue(), t[2].getFloatValue() });
     }
     DdProcessor proc;
-    proc.setCurrentProgram(preset);
+    proc.loadPatch(preset);
     proc.setValue(P_EDIT_LAYER, juce::String(argv[4]).getFloatValue());
     proc.uiView.store(view == "studio" ? 1 : 0);
     DdEditor ed(proc);
