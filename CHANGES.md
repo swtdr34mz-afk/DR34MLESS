@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: a click test (wave, the effects in and out, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
 ## 0.5.10
 - The box for typing a value (Cmd/Ctrl-click on a control) and the patch-name box now close when you click anywhere else, without applying - like Esc.
