@@ -98,7 +98,7 @@ void CsSlider::paint(juce::Graphics &g)
     g.drawImage(img, juce::Rectangle<float>(t.getCentreX() - dd_art::CAP_FX, y - dd_art::CAP_FY, dd_art::CAP_W, dd_art::CAP_H),
                 juce::RectanglePlacement::stretchToFit);
 }
-void CsSlider::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startPos = panelPos(); begin(); }
+void CsSlider::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; if (valueEntry(e)) { menuClick = true; return; } startPos = panelPos(); begin(); }
 void CsSlider::mouseDrag(const juce::MouseEvent &e)
 {
     if (menuClick || e.mods.isPopupMenu()) return;
@@ -143,7 +143,7 @@ void VolumeKnob::paint(juce::Graphics &g)
     g.setColour(Colour(0xfff1efe8));
     g.drawLine(cx + sx * r0, cy + sy * r0, cx + sx * r1, cy + sy * r1, 3.0f);
 }
-void VolumeKnob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }
+void VolumeKnob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; if (valueEntry(e)) { menuClick = true; return; } startV = value(); begin(); }
 void VolumeKnob::mouseDrag(const juce::MouseEvent &e)
 {
     if (menuClick || e.mods.isPopupMenu()) return;
