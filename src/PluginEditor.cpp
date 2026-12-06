@@ -102,6 +102,14 @@ void Control::resetToDefault()
 /* ------------------------------------------------------------------------------------ shell --- */
 Shell::Shell(DdProcessor &p) : proc(p), panel(*this), studio(*this)
 {
+    clickAway.down = [this](const juce::MouseEvent &e) {
+        if (juce::Time::getMillisecondCounter() - boxOpenedAt < 250)
+            return;                                            /* (the click that opened it) */
+        for (auto *b : {valueBox.get(), nameEntry.get()})
+            if (b && b->isVisible() && e.eventComponent != b && !b->isParentOf(e.eventComponent))
+                b->setVisible(false);
+    };
+    juce::Desktop::getInstance().addGlobalMouseListener(&clickAway);
     setSize(W, H);
     addChildComponent(panel);
     addChildComponent(studio);
@@ -110,7 +118,11 @@ Shell::Shell(DdProcessor &p) : proc(p), panel(*this), studio(*this)
     setView(proc.uiView.load());
     startTimerHz(30);
 }
-Shell::~Shell() { stopTimer(); }
+Shell::~Shell()
+{
+    stopTimer();
+    juce::Desktop::getInstance().removeGlobalMouseListener(&clickAway);
+}
 
 void Shell::setView(int v)
 {
@@ -313,6 +325,7 @@ void Shell::enterValue(Control &c)
     int w = juce::jmax(150, r.getWidth() + 40);
     valueBox->setBounds(juce::Rectangle<int>(r.getCentreX() - w / 2, r.getCentreY() - 20, w, 40).constrainedWithin(getLocalBounds()));
     valueBox->setText(ddValueText(p, proc.value(p)), false);
+    boxOpenedAt = juce::Time::getMillisecondCounter();
     valueBox->setVisible(true);
     valueBox->toFront(true);
     valueBox->grabKeyboardFocus();
@@ -345,6 +358,7 @@ void Shell::startWrite(juce::Component *near)
     nameEntry->setBounds(juce::Rectangle<int>(b.getCentreX() - 260, b.getBottom() + 12, 520, 70).constrainedWithin(getLocalBounds()));
     juce::String nm = proc.currentName();
     nameEntry->setText(nm == "INIT" ? "" : nm, false);
+    boxOpenedAt = juce::Time::getMillisecondCounter();
     nameEntry->setVisible(true);
     nameEntry->toFront(true);
     nameEntry->grabKeyboardFocus();
