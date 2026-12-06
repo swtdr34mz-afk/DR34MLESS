@@ -142,6 +142,20 @@ int main(int argc, char **argv)
         dd_free(u);
     }
     free(l); free(r);
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        dd_t *w = dd_new(SR); load(w, 0);
+        for (int y = 0; y < 2; y++) { dd_param(w, LP(y, LP_S), dd_param_max(LP(y, LP_S))); dd_param(w, LP(y, LP_R), dd_param_max(LP(y, LP_R))); }
+        static float l[SR], r[SR];
+        dd_render(w, l, r, SR / 10); dd_note_on(w, 60, 0.8f, 0); dd_render(w, l, r, SR / 2); dd_note_off(w, 60, 0);
+        dd_render(w, l, r, SR); dd_render(w, l, r, SR / 10);
+        double s2 = 0; for (int k = 0; k < SR / 10; k++) s2 += l[k] * l[k] + r[k] * r[k];
+        double rms = sqrt(s2 / (SR / 5));
+        printf("release max: %.4f rms a second after the key\n", rms);
+        CHECK(rms > 0.001, "AMP ENV RELEASE at max: silent a second after the key (%.5f)", rms);
+        dd_free(w);
+    }
     printf(fails ? "%d FAILED\n" : "all good\n", fails);
     return fails ? 1 : 0;
 }
