@@ -365,6 +365,12 @@ public:
     std::unique_ptr<juce::TextEditor> valueBox;    /* a value typed in (Cmd/Ctrl-click on a control) */
     juce::Component::SafePointer<Control> valueFor;
 private:
+    /* a click anywhere outside an open entry box closes it without applying (as Esc) */
+    struct ClickAway : juce::MouseListener {
+        std::function<void(const juce::MouseEvent &)> down;
+        void mouseDown(const juce::MouseEvent &e) override { if (down) down(e); }
+    } clickAway;
+    juce::uint32 boxOpenedAt = 0;
     void timerCallback() override;
 };
 

@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The box for typing a value (Cmd/Ctrl-click on a control) and the patch-name box now close when you click anywhere else, without applying - like Esc.
 
 ## 0.5.7
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
