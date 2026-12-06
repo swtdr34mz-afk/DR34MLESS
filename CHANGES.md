@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- Panel: more room between the small print under a fader and its name below it (they no longer sit stacked on each other) – thanks Non Person
+
 ## 0.5.7
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
 

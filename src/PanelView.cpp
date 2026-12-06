@@ -375,8 +375,9 @@ CsSlider *PanelView::slider(std::function<int()> t, const juce::String &label, f
     juce::String bt = bottom.isNotEmpty() ? bottom : juce::String(d->bottom ? d->bottom : "");
     float sz = len < 120 ? 14.0f : 15.0f;
     text(x, y - 52.0f, tp, sz);
-    text(x, y + len + 16.0f, bt, sz);
-    text(x, y + len + (len < 120 ? 31.0f : 34.0f), label, sz + 1.5f);
+    /* (the small print under a fader and its name below it: a clear line's space between the two, not stacked) */
+    text(x, y + len + 14.0f, bt, len < 120 ? sz - 2.0f : sz);
+    text(x, y + len + (len < 120 ? 34.0f : 39.0f), label, sz + 1.5f);
     return s;
 }
 
