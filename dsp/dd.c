@@ -74,6 +74,9 @@ struct dd {
     float mono[MAXBLOCK];
     float level;
     int any_held_before;
+    unsigned char kcount[16 * 128];   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned kagain[16 * 128];   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyclock;
 };
 
 static inline float frand(uint32_t *s)
@@ -266,9 +269,10 @@ static void split_off(dd_t *u, int note)
         }
 }
 
-void dd_note_on(dd_t *u, int note, float vel, int ch)
+static void dd_note_off_k(dd_t *u, int note, int ch);
+static void dd_note_on_k(dd_t *u, int note, float vel, int ch)
 {
-    if (vel <= 0.0f) { dd_note_off(u, note, ch); return; }
+    if (vel <= 0.0f) { dd_note_off_k(u, note, ch); return; }
     if (split_key(u, note)) {
         if (!any_gate(u) && u->fx_ok) dd_fx_ring_trigger(&u->fx);
         for (int i = 0; i < u->nsstack; i++) if (u->sstack[i] == note) { split_off(u, note); break; }
@@ -299,7 +303,7 @@ void dd_note_on(dd_t *u, int note, float vel, int ch)
     u->last_note = note; u->last_pitch = (float)note; u->have_last = 1;
 }
 
-void dd_note_off(dd_t *u, int note, int ch)
+static void dd_note_off_k(dd_t *u, int note, int ch)
 {
     for (int i = 0; i < u->nsstack; i++) if (u->sstack[i] == note) { split_off(u, note); return; }
     int mode = ci(u, P_VMODE);
@@ -375,6 +379,7 @@ void dd_sustain(dd_t *u, int on)
 }
 void dd_all_off(dd_t *u)
 {
+    memset(u->kcount, 0, sizeof u->kcount);
     for (int k = 0; k < NV_ALL; k++) {
         voice_t *v = &u->v[k];
         v->gate = 0; v->active = 0;
@@ -594,6 +599,7 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
 
 void dd_render(dd_t *u, float *l, float *r, int n)
 {
+    u->keyclock += (unsigned)n;
     while (n > 0) {
         int m = n > MAXBLOCK ? MAXBLOCK : n;
         memset(u->mono, 0, sizeof(float) * (size_t)m);
@@ -645,3 +651,21 @@ float dd_voice_level(const dd_t *u, int k)
 }
 float dd_level(const dd_t *u) { return u->level; }
 float dd_lfo(const dd_t *u) { return u->lfo_now; }
+
+/* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off): the key
+   counts twice, and the old note-off does not cut the new note (in the arpeggio or a voice) */
+void dd_note_on(dd_t *u, int note, float vel, int ch)
+{
+    if (vel <= 0.0f) { dd_note_off(u, note, ch); return; }
+    int k_ = ((ch) & 15) * 128 + ((note) & 127);
+    if (u->kcount[k_] > 0) u->kagain[k_] = u->keyclock;
+    if (u->kcount[k_] < 255) u->kcount[k_]++;
+    dd_note_on_k(u, note, vel, ch);
+}
+void dd_note_off(dd_t *u, int note, int ch)
+{
+    int k_ = ((ch) & 15) * 128 + ((note) & 127);
+    if (u->kcount[k_] > 1 && u->keyclock - u->kagain[k_] < 1024u) { u->kcount[k_]--; return; }
+    u->kcount[k_] = 0;
+    dd_note_off_k(u, note, ch);
+}
