@@ -62,6 +62,7 @@ public:
     bool linked = false;                     /* (STUDIO's layer controls) */
 protected:
     bool hostMenu(const juce::MouseEvent &e);
+    bool valueEntry(const juce::MouseEvent &e);    /* Cmd/Ctrl-click: type the value in */
     bool menuClick = false;
     Shell &shell;
     float drawn = -100.0f, drawnP = -100.0f;
@@ -352,6 +353,7 @@ public:
     void stepPatch(int d);
     void settingsMenu(juce::Component *near);
     void startWrite(juce::Component *near);
+    void enterValue(Control &c);
     int lastTouched = -1;
     juce::uint32 touchedAt = 0;
     juce::String message;
@@ -360,6 +362,8 @@ public:
     PanelView panel;
     StudioView studio;
     std::unique_ptr<juce::TextEditor> nameEntry;
+    std::unique_ptr<juce::TextEditor> valueBox;    /* a value typed in (Cmd/Ctrl-click on a control) */
+    juce::Component::SafePointer<Control> valueFor;
 private:
     void timerCallback() override;
 };

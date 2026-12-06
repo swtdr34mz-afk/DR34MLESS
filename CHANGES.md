@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New: type a value in. Ctrl-click (Mac: Cmd-click) a knob or slider, type the value - with or without its unit, e.g. 1.2k, 350 ms, 40 - and press Enter: the control jumps there. Esc cancels.
 
 ## 0.5.5
 - Fix: A patch you wrote as USER no longer jumps back to the last factory patch when you load it (Cubase and other VST3 hosts). (Thanks Non Person for the report!)

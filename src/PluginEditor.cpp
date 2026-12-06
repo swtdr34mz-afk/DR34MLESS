@@ -67,6 +67,12 @@ bool Control::hostMenu(const juce::MouseEvent &e)
     shell.showHostMenu(index());
     return true;
 }
+bool Control::valueEntry(const juce::MouseEvent &e)
+{
+    if (!e.mods.isCommandDown() || e.mods.isPopupMenu() || index() < 0) return false;
+    shell.enterValue(*this);
+    return true;
+}
 void Control::begin()
 {
     shell.proc.param(index())->beginChangeGesture();
@@ -224,6 +230,93 @@ void Shell::settingsMenu(juce::Component *near)
         par->endChangeGesture();
         self->touched(p);
     });
+}
+
+/* a typed value -> the parameter's value: the number (with k, ms, s) matched against the control's own value texts,
+   so every scale (Hz, ms, %, dB, notes) works without knowing its curve; a choice by its name or its number */
+static double numberIn(const juce::String &text, juce::String &unit)
+{
+    auto t = text.trim().toLowerCase();
+    int i = 0;
+    while (i < t.length() && !(juce::CharacterFunctions::isDigit(t[i]) || ((t[i] == '-' || t[i] == '.') && i + 1 < t.length() && juce::CharacterFunctions::isDigit(t[i + 1])))) i++;
+    if (i >= t.length()) { unit = {}; return std::nan(""); }
+    int j = i + 1;
+    while (j < t.length() && (juce::CharacterFunctions::isDigit(t[j]) || t[j] == '.')) j++;
+    double v = t.substring(i, j).getDoubleValue();
+    unit = t.substring(j).trim().removeCharacters(" ");
+    if (unit.startsWith("khz")) { v *= 1000.0; unit = "hz"; }
+    else if (unit.startsWith("k") && !unit.startsWith("key")) { v *= 1000.0; unit = unit.substring(1); }
+    else if (unit.startsWith("ms")) { v *= 0.001; unit = "s"; }
+    else if (unit.startsWith("sec")) unit = "s";
+    if (t[i] == '-' && v > 0) v = -v;
+    return v;
+}
+
+static bool parseValue(int p, const juce::String &typed, float &out)
+{
+    const dd_param_t *d = dd_param_info(p);
+    float m = dd_param_max(p);
+    if (d->kind == PK_CHOICE || d->kind == PK_SWITCH) {
+        int n = (int)std::lround(m);
+        for (int k = 0; k <= n; k++)
+            if (ddValueText(p, (float)k).trim().equalsIgnoreCase(typed.trim()) || ddValueText(p, (float)k).trim().startsWithIgnoreCase(typed.trim())) { out = (float)k; return true; }
+        if (typed.trim().containsOnly("0123456789")) { out = (float)juce::jlimit(0, n, typed.getIntValue()); return true; }
+        return false;
+    }
+    juce::String tu, cu;
+    double want = numberIn(typed, tu);
+    if (std::isnan(want)) return false;
+    if (tu.isEmpty()) numberIn(ddValueText(p, 0.5f * m), tu);     /* (no unit typed: the control's own) */
+    const int N = 2000;
+    double best = 1e300;
+    bool found = false;
+    for (int k = 0; k <= N; k++) {
+        float v = m * (float)k / (float)N;
+        double have = numberIn(ddValueText(p, v), cu);
+        if (std::isnan(have) || (cu.isNotEmpty() && tu.isNotEmpty() && cu != tu)) continue;
+        if (std::abs(have - want) < best) { best = std::abs(have - want); out = v; found = true; }
+    }
+    return found;
+}
+
+void Shell::enterValue(Control &c)
+{
+    if (!valueBox) {
+        valueBox = std::make_unique<juce::TextEditor>();
+        valueBox->setFont(juce::Font(juce::FontOptions(Fonts::get().semi).withHeight(26.0f)));
+        valueBox->setColour(juce::TextEditor::backgroundColourId, Colour(0xf0101113));
+        valueBox->setColour(juce::TextEditor::outlineColourId, Colour(0xff3a3c42));
+        valueBox->setColour(juce::TextEditor::focusedOutlineColourId, Colour(0xff8fd3ff));
+        valueBox->setColour(juce::TextEditor::textColourId, Colour(0xffe9eef5));
+        valueBox->setJustification(juce::Justification::centred);
+        addChildComponent(*valueBox);
+        valueBox->onReturnKey = [this] {
+            valueBox->setVisible(false);
+            if (auto *ctl = valueFor.getComponent()) {
+                float v;
+                int p = ctl->index();
+                if (p >= 0 && parseValue(p, valueBox->getText(), v)) {
+                    ctl->begin();
+                    ctl->setValue(v);
+                    ctl->end();
+                    say(juce::String(dd_param_info(p)->name) + "   " + ddValueText(p, proc.value(p)));
+                } else
+                    say("?  " + valueBox->getText().toUpperCase());
+            }
+        };
+        valueBox->onEscapeKey = [this] { valueBox->setVisible(false); };
+        valueBox->onFocusLost = [this] { valueBox->setVisible(false); };
+    }
+    valueFor = &c;
+    int p = c.index();
+    auto r = getLocalArea(&c, c.getLocalBounds());
+    int w = juce::jmax(150, r.getWidth() + 40);
+    valueBox->setBounds(juce::Rectangle<int>(r.getCentreX() - w / 2, r.getCentreY() - 20, w, 40).constrainedWithin(getLocalBounds()));
+    valueBox->setText(ddValueText(p, proc.value(p)), false);
+    valueBox->setVisible(true);
+    valueBox->toFront(true);
+    valueBox->grabKeyboardFocus();
+    valueBox->selectAll();
 }
 
 void Shell::startWrite(juce::Component *near)

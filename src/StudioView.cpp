@@ -314,7 +314,7 @@ void SKnob::paint(juce::Graphics &g)
     juce::String vt = valueText ? valueText() : ddValueText(index(), value());
     g.drawText(vt, juce::Rectangle<float>(0, cy + R + (label.isNotEmpty() ? (big ? 33.0f : 28.0f) : 12.0f), (float)getWidth(), 18.0f), juce::Justification::centred);
 }
-void SKnob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = norm(); begin(); }
+void SKnob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; if (valueEntry(e)) { menuClick = true; return; } startV = norm(); begin(); }
 void SKnob::mouseDrag(const juce::MouseEvent &e)
 {
     if (menuClick || e.mods.isPopupMenu()) return;
