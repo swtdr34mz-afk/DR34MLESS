@@ -11,6 +11,7 @@
 #define NV_ALL (DD_NVOICE + 1)      /* the voices and LOW SPLIT's */
 #include "curves.h"
 #include "fx.h"
+#include "../src/swtd_vcm.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -77,6 +78,8 @@ struct dd {
     unsigned char kcount[16 * 128];   /* how often a key is down: a DAW may start a note again before ending it */
     unsigned kagain[16 * 128];   /* when it came again (the old note-off follows at once, in a DAW) */
     unsigned keyclock;
+    swtd_vcm_card_t vcm[NV_ALL][DD_NLAYER];   /* VCM: each voice's layers their cards */
+    float vcm_amt;
 };
 
 static inline float frand(uint32_t *s)
@@ -100,6 +103,14 @@ static inline float poly_blep(float t, float dt)
     return 0.0f;
 }
 
+/* VCM: the cards again when the amount changed (each synth its own set: the seed is its name) */
+static void vcm_update(dd_t *u)
+{
+    if (u->p[P_VCM] == u->vcm_amt) return;
+    u->vcm_amt = u->p[P_VCM];
+    swtd_vcm_make(&u->vcm[0][0], NV_ALL, DD_NLAYER, swtd_vcm_seed("dr34mless"), u->vcm_amt);
+}
+
 /* ------------------------------------------------------------------------------------ set up --- */
 dd_t *dd_new(float sr)
 {
@@ -114,6 +125,8 @@ dd_t *dd_new(float sr)
             u->v[k].L[l].ph = frand(&u->rng);
         }
     u->cc74 = 0.5f;
+    u->vcm_amt = -1.0f;
+    vcm_update(u);
     dd_set_rate(u, sr);
     return u;
 }
@@ -155,6 +168,7 @@ void dd_param(dd_t *u, int p, float v)
     }
     if (p == P_SPLIT && lroundf(v) != lroundf(u->p[p]) && u->v[DD_NVOICE].gate) { release_voice(u, &u->v[DD_NVOICE]); u->nsstack = 0; }
     u->p[p] = v;
+    if (p == P_VCM) vcm_update(u);
     if (p == P_ATK_MAX || p == P_DR_MAX)
         dd_text_times(DC_ATK_MAX[(int)clampf(u->p[P_ATK_MAX], 0, 6)], DC_DR_MAX[(int)clampf(u->p[P_DR_MAX], 0, 3)]);
 }
@@ -525,7 +539,8 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
         for (int l = 0; l < DD_NLAYER; l++) {
             layer_t *L = &v->L[l];
             const float *p = &u->p[LP(l, 0)];
-            env_step_block(u, v, l, dt);
+            const swtd_vcm_card_t *vc = &u->vcm[v - u->v][l];
+            env_step_block(u, v, l, dt / vc->env);
             if (L->ast != ES_OFF) done = 0;
             /* the wandering */
             L->wander_t -= dt;
@@ -533,24 +548,24 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
             L->wander += (L->wander_to - L->wander) * (1.0f - expf(-dt / 0.6f));
             /* the pitch */
             int feet = (int)clampf(u->p[l ? P_FEET2 : P_FEET1] + roundf(mw_to(u, l ? MD_FEET2 : MD_FEET1) * 5.0f), 0, 5);
-            float st = common_st + DC_FEET[feet] + L->slop * 0.01f * (0.4f + u->p[P_DRIFT]);
+            float st = common_st + DC_FEET[feet] + L->slop * 0.01f * (0.4f + u->p[P_DRIFT]) + vc->cents * 0.01f;
             if (l) st += dc_detune(clampf(u->p[P_DETUNE] + mw_to(u, MD_DETUNE) * 0.5f, 0, 1));
             float hz = 440.0f * exp2f((st - 69.0f) / 12.0f) + drift_hz * L->wander;
             L->inc0 = L->inc1; L->inc1 = clampf(hz, 1.0f, sr * 0.45f) * u->isr;
             /* the filters: the sliders, the key, the envelope, touch, the sub osc, BRIL. */
             float mod = L->fenv + bril + wah + p[LP_IBRIL] * v->vel * 4.0f + p[LP_ABRIL] * at * 4.0f;
-            float lp_oct = log2f(30.0f) + dc_lpf_oct(p[LP_LPF]) + keyoct + mod;
+            float lp_oct = log2f(30.0f) + dc_lpf_oct(p[LP_LPF]) + keyoct + mod + vc->cutoff;
             float hmod = ci(u, P_HPF_MOD) ? -L->fenv + (mod - L->fenv) : mod;
-            float hp_oct = log2f(12.0f) + p[LP_HPF] * 10.0f + keyoct + 0.5f * hmod;
+            float hp_oct = log2f(12.0f) + p[LP_HPF] * 10.0f + keyoct + 0.5f * hmod + vc->cutoff2;
             L->hp.g0 = L->hp.g1; L->lp.g0 = L->lp.g1;
-            svf_set(&L->hp, exp2f(hp_oct), dc_q(clampf(p[LP_RESH] + u->p[P_RESO], 0, 1)) * 0.9f, sr);
-            svf_set(&L->lp, exp2f(lp_oct), dc_q(clampf(p[LP_RESL] + u->p[P_RESO], 0, 1)), sr);
+            svf_set(&L->hp, exp2f(hp_oct), dc_q(clampf(p[LP_RESH] + u->p[P_RESO] + vc->reso, 0, 1)) * 0.9f, sr);
+            svf_set(&L->lp, exp2f(lp_oct), dc_q(clampf(p[LP_RESL] + u->p[P_RESO] + vc->reso, 0, 1)), sr);
             /* the VCA's level */
             float lv = 0.12f + 0.88f * p[LP_LEVEL] + p[LP_ILEVEL] * v->vel * 0.9f + p[LP_ALEVEL] * at * 0.9f;
             if (lv > 1.6f) lv = 1.6f;
             float mixg = l == 0 ? clampf(2.0f * (1.0f - u->p[P_MIX]), 0, 1) : clampf(2.0f * u->p[P_MIX], 0, 1);
             L->gain0 = L->gain1;
-            L->gain1 = L->aenv * lv * kbgain * trem * mixg;
+            L->gain1 = L->aenv * lv * kbgain * trem * mixg * vc->level;
             L->lev = L->aenv;
             /* the pulse's width */
             float pws = dc_pwm_speed(clampf(p[LP_PWM_SPEED] + ((l == 0 && (ci(u, P_MOD_DEST) == MD_PWM1 || ci(u, P_MOD_DEST) == MD_PWM12)) ||

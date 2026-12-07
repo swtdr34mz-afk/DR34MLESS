@@ -175,6 +175,7 @@ public:
     void renderFaceNow(float scale);
     void tick();
     std::vector<szoom::Section> zoomSections() const;   /* (the section zoom: the panel's sections) */
+    static juce::Rectangle<float> phoneArea() { return { 1975.0f, 1120.0f, 110.0f, 30.0f }; }   /* PHONE (the "?" beside it) */
     Oled oled;
     std::vector<Control *> controls;
 private:
@@ -385,6 +386,7 @@ public:
     void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff0a0a0b)); }
     dd_ui::Shell &getShell() { return shell; }
 private:
+    void placeHelp();
     DdProcessor &proc;
     juce::SharedResourcePointer<dd_ui::UiResources> resources;
     dd_ui::Shell shell;

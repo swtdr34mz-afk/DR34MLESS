@@ -7,6 +7,576 @@ typedef struct { int p; float v; } set_t;
 
 static const set_t P0[] = {
     { LP(0, LP_SAW), 1.0f },
+    { LP(0, LP_HPF), 0.2737f },
+    { LP(0, LP_RESH), 0.2739f },
+    { LP(0, LP_LPF), 0.4544f },
+    { LP(0, LP_RESL), 0.4743f },
+    { LP(0, LP_IL), 0.14f },
+    { LP(0, LP_AL), 0.52f },
+    { LP(0, LP_FA), 0.8599f },
+    { LP(0, LP_FD), 0.7811f },
+    { LP(0, LP_FR), 0.7038f },
+    { LP(0, LP_VCF_LEVEL), 0.9f },
+    { LP(0, LP_SINE), 0.1f },
+    { LP(0, LP_A), 0.5927f },
+    { LP(0, LP_D), 0.7762f },
+    { LP(0, LP_S), 0.88f },
+    { LP(0, LP_R), 0.7124f },
+    { LP(0, LP_LEVEL), 0.46f },
+    { LP(0, LP_IBRIL), 0.3f },
+    { LP(0, LP_ILEVEL), 0.3f },
+    { LP(0, LP_ABRIL), 0.55f },
+    { LP(0, LP_ALEVEL), 0.25f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_SQUARE), 1.0f },
+    { LP(1, LP_PW), 0.0f },
+    { LP(1, LP_HPF), 0.3059f },
+    { LP(1, LP_RESH), 0.2041f },
+    { LP(1, LP_LPF), 0.4222f },
+    { LP(1, LP_RESL), 0.3764f },
+    { LP(1, LP_IL), 0.18f },
+    { LP(1, LP_AL), 0.4f },
+    { LP(1, LP_FA), 0.8997f },
+    { LP(1, LP_FD), 0.799f },
+    { LP(1, LP_FR), 0.7205f },
+    { LP(1, LP_VCF_LEVEL), 0.8f },
+    { LP(1, LP_A), 0.6514f },
+    { LP(1, LP_D), 0.7762f },
+    { LP(1, LP_S), 0.88f },
+    { LP(1, LP_R), 0.7205f },
+    { LP(1, LP_LEVEL), 0.36f },
+    { LP(1, LP_IBRIL), 0.2f },
+    { LP(1, LP_ABRIL), 0.55f },
+    { LP(1, LP_ALEVEL), 0.3f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.3f },
+    { P_SP_SIZE, 0.96f },
+    { P_SP_DECAY, 0.7079f },
+    { P_SP_DAMP, 0.6f },
+    { P_SP_MIX, 0.24f },
+    { P_DETUNE, 0.6414f },
+    { P_LFO_WAVE, 0.0f },
+    { P_LFO_SPEED, 0.5816f },
+    { P_TR_VCO, 0.5f },
+    { P_TR_VCF, 0.1f },
+    { P_TR_PBEND, 0.1f },
+    { P_DRIFT, 0.09f },
+    { P_RIB_RANGE, 3.0f },
+    { P_SWELL_TIME, 0.5671f },
+    { P_SWELL_DEPTH, 0.7f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.235f },
+    { P_CH_DEPTH, 0.25f },
+    { P_VCM, 0.55f },
+    { P_PRESET_VOL, 0.4358f },
+    { -1, 0 }
+};
+static const set_t P1[] = {
+    { LP(0, LP_SQUARE), 1.0f },
+    { LP(0, LP_PW), 0.35f },
+    { LP(0, LP_HPF), 0.3907f },
+    { LP(0, LP_RESH), 0.3291f },
+    { LP(0, LP_LPF), 0.4115f },
+    { LP(0, LP_RESL), 0.6646f },
+    { LP(0, LP_IL), 0.0f },
+    { LP(0, LP_AL), 0.84f },
+    { LP(0, LP_FA), 0.1003f },
+    { LP(0, LP_FD), 0.5028f },
+    { LP(0, LP_FR), 0.5306f },
+    { LP(0, LP_VCF_LEVEL), 0.9f },
+    { LP(0, LP_A), 0.0f },
+    { LP(0, LP_D), 0.6486f },
+    { LP(0, LP_S), 0.15f },
+    { LP(0, LP_R), 0.6486f },
+    { LP(0, LP_LEVEL), 0.8f },
+    { LP(0, LP_IBRIL), 0.4f },
+    { LP(0, LP_ILEVEL), 0.4f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_HPF), 0.4644f },
+    { LP(1, LP_LPF), 0.4907f },
+    { LP(1, LP_RESL), 0.4916f },
+    { LP(1, LP_AL), 0.6f },
+    { LP(1, LP_FA), 0.0f },
+    { LP(1, LP_FD), 0.562f },
+    { LP(1, LP_FR), 0.5752f },
+    { LP(1, LP_VCF_LEVEL), 0.7f },
+    { LP(1, LP_SINE), 0.2f },
+    { LP(1, LP_A), 0.0f },
+    { LP(1, LP_D), 0.7038f },
+    { LP(1, LP_S), 0.0f },
+    { LP(1, LP_R), 0.6845f },
+    { LP(1, LP_LEVEL), 0.512f },
+    { LP(1, LP_IBRIL), 0.3f },
+    { LP(1, LP_ILEVEL), 0.3f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.2f },
+    { P_SP_SIZE, 0.85f },
+    { P_SP_DECAY, 0.585f },
+    { P_SP_DAMP, 0.55f },
+    { P_SP_MIX, 0.26f },
+    { P_FEET2, 3.0f },
+    { P_DETUNE, 0.6225f },
+    { P_DRIFT, 0.05f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.3673f },
+    { P_CH_DEPTH, 0.3f },
+    { P_VCM, 0.45f },
+    { P_PRESET_VOL, 0.8767f },
+    { -1, 0 }
+};
+static const set_t P2[] = {
+    { LP(0, LP_SAW), 1.0f },
+    { LP(0, LP_HPF), 0.1322f },
+    { LP(0, LP_LPF), 0.2874f },
+    { LP(0, LP_RESL), 0.5553f },
+    { LP(0, LP_IL), 0.0f },
+    { LP(0, LP_AL), 0.6f },
+    { LP(0, LP_FA), 0.159f },
+    { LP(0, LP_FD), 0.5306f },
+    { LP(0, LP_FR), 0.4607f },
+    { LP(0, LP_VCF_LEVEL), 0.95f },
+    { LP(0, LP_SINE), 0.25f },
+    { LP(0, LP_A), 0.1003f },
+    { LP(0, LP_D), 0.6339f },
+    { LP(0, LP_S), 0.8f },
+    { LP(0, LP_R), 0.4476f },
+    { LP(0, LP_LEVEL), 0.55f },
+    { LP(0, LP_IBRIL), 0.4f },
+    { LP(0, LP_ILEVEL), 0.3f },
+    { LP(1, LP_SQUARE), 1.0f },
+    { LP(1, LP_PW), 0.125f },
+    { LP(1, LP_HPF), 0.1059f },
+    { LP(1, LP_LPF), 0.2415f },
+    { LP(1, LP_RESL), 0.3979f },
+    { LP(1, LP_AL), 0.4f },
+    { LP(1, LP_FA), 0.233f },
+    { LP(1, LP_FD), 0.5752f },
+    { LP(1, LP_FR), 0.4886f },
+    { LP(1, LP_VCF_LEVEL), 0.8f },
+    { LP(1, LP_SINE), 0.3f },
+    { LP(1, LP_A), 0.1003f },
+    { LP(1, LP_D), 0.6618f },
+    { LP(1, LP_S), 0.85f },
+    { LP(1, LP_R), 0.4607f },
+    { LP(1, LP_LEVEL), 0.4f },
+    { LP(1, LP_IBRIL), 0.2f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.0667f },
+    { P_SP_SIZE, 0.4f },
+    { P_SP_DECAY, 0.3211f },
+    { P_SP_DAMP, 0.4f },
+    { P_SP_MIX, 0.1f },
+    { P_FEET1, 0.0f },
+    { P_FEET2, 0.0f },
+    { P_DETUNE, 0.6f },
+    { P_VMODE, 1.0f },
+    { P_PORTA, 0.3705f },
+    { P_DRIFT, 0.04f },
+    { P_VCM, 0.3f },
+    { P_PRESET_VOL, 0.7658f },
+    { -1, 0 }
+};
+static const set_t P3[] = {
+    { LP(0, LP_SQUARE), 1.0f },
+    { LP(0, LP_PW), 0.125f },
+    { LP(0, LP_PWM), 0.55f },
+    { LP(0, LP_PWM_SPEED), 0.0324f },
+    { LP(0, LP_NOISE), 0.08f },
+    { LP(0, LP_HPF), 0.3544f },
+    { LP(0, LP_RESH), 0.2739f },
+    { LP(0, LP_LPF), 0.4907f },
+    { LP(0, LP_RESL), 0.4564f },
+    { LP(0, LP_IL), 0.24f },
+    { LP(0, LP_AL), 0.32f },
+    { LP(0, LP_FA), 0.9186f },
+    { LP(0, LP_FD), 0.8628f },
+    { LP(0, LP_FR), 0.8349f },
+    { LP(0, LP_VCF_LEVEL), 0.8f },
+    { LP(0, LP_SINE), 0.15f },
+    { LP(0, LP_A), 0.8662f },
+    { LP(0, LP_D), 0.8349f },
+    { LP(0, LP_S), 0.9f },
+    { LP(0, LP_R), 0.8496f },
+    { LP(0, LP_LEVEL), 0.4f },
+    { LP(0, LP_ABRIL), 0.4f },
+    { LP(0, LP_ALEVEL), 0.2f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_HPF), 0.2907f },
+    { LP(1, LP_LPF), 0.4437f },
+    { LP(1, LP_RESL), 0.3764f },
+    { LP(1, LP_IL), 0.2f },
+    { LP(1, LP_AL), 0.28f },
+    { LP(1, LP_FA), 0.9581f },
+    { LP(1, LP_FD), 0.8856f },
+    { LP(1, LP_FR), 0.8496f },
+    { LP(1, LP_VCF_LEVEL), 0.75f },
+    { LP(1, LP_A), 0.9036f },
+    { LP(1, LP_D), 0.8349f },
+    { LP(1, LP_S), 0.9f },
+    { LP(1, LP_R), 0.8628f },
+    { LP(1, LP_LEVEL), 0.35f },
+    { LP(1, LP_ABRIL), 0.35f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.3f },
+    { P_SP_SIZE, 0.96f },
+    { P_SP_DECAY, 0.7211f },
+    { P_SP_DAMP, 0.6f },
+    { P_SP_MIX, 0.3f },
+    { P_ATK_MAX, 2.0f },
+    { P_DETUNE, 0.3342f },
+    { P_LFO_WAVE, 0.0f },
+    { P_LFO_SPEED, 0.0373f },
+    { P_LFO_VCF, 0.25f },
+    { P_DRIFT, 0.14f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.2507f },
+    { P_CH_DEPTH, 0.55f },
+    { P_VCM, 0.65f },
+    { P_PRESET_VOL, 0.9158f },
+    { -1, 0 }
+};
+static const set_t P4[] = {
+    { LP(0, LP_SAW), 1.0f },
+    { LP(0, LP_HPF), 0.3322f },
+    { LP(0, LP_RESH), 0.3291f },
+    { LP(0, LP_LPF), 0.5322f },
+    { LP(0, LP_RESL), 0.5244f },
+    { LP(0, LP_IL), 0.08f },
+    { LP(0, LP_AL), 0.44f },
+    { LP(0, LP_FA), 0.5927f },
+    { LP(0, LP_FD), 0.6845f },
+    { LP(0, LP_FR), 0.598f },
+    { LP(0, LP_VCF_LEVEL), 0.9f },
+    { LP(0, LP_A), 0.4337f },
+    { LP(0, LP_D), 0.7124f },
+    { LP(0, LP_S), 0.9f },
+    { LP(0, LP_R), 0.5752f },
+    { LP(0, LP_LEVEL), 0.5f },
+    { LP(0, LP_IBRIL), 0.3f },
+    { LP(0, LP_ILEVEL), 0.3f },
+    { LP(0, LP_ABRIL), 0.5f },
+    { LP(0, LP_ALEVEL), 0.3f },
+    { LP(1, LP_SQUARE), 1.0f },
+    { LP(1, LP_PW), 0.25f },
+    { LP(1, LP_PWM), 0.2f },
+    { LP(1, LP_PWM_SPEED), 0.492f },
+    { LP(1, LP_HPF), 0.3644f },
+    { LP(1, LP_LPF), 0.4907f },
+    { LP(1, LP_RESL), 0.3979f },
+    { LP(1, LP_AL), 0.3f },
+    { LP(1, LP_FA), 0.6344f },
+    { LP(1, LP_FD), 0.7038f },
+    { LP(1, LP_FR), 0.598f },
+    { LP(1, LP_VCF_LEVEL), 0.8f },
+    { LP(1, LP_A), 0.4924f },
+    { LP(1, LP_D), 0.7124f },
+    { LP(1, LP_S), 0.9f },
+    { LP(1, LP_R), 0.5871f },
+    { LP(1, LP_LEVEL), 0.3f },
+    { LP(1, LP_ABRIL), 0.4f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.2f },
+    { P_SP_SIZE, 0.85f },
+    { P_SP_DECAY, 0.6071f },
+    { P_SP_DAMP, 0.55f },
+    { P_SP_MIX, 0.22f },
+    { P_VMODE, 1.0f },
+    { P_PORTA, 0.482f },
+    { P_DETUNE, 0.6225f },
+    { P_LFO_WAVE, 0.0f },
+    { P_LFO_SPEED, 0.5714f },
+    { P_LFO_VCO, 0.06f },
+    { P_TR_VCO, 0.6f },
+    { P_TR_PBEND, 0.2f },
+    { P_RIB_RANGE, 3.0f },
+    { P_DRIFT, 0.08f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.3164f },
+    { P_CH_DEPTH, 0.15f },
+    { P_VCM, 0.3f },
+    { P_PRESET_VOL, 0.8392f },
+    { -1, 0 }
+};
+static const set_t P5[] = {
+    { LP(0, LP_SINE), 0.8f },
+    { LP(0, LP_VCF_LEVEL), 0.35f },
+    { LP(0, LP_SQUARE), 1.0f },
+    { LP(0, LP_PW), 0.0f },
+    { LP(0, LP_HPF), 0.5059f },
+    { LP(0, LP_LPF), 0.6437f },
+    { LP(0, LP_RESL), 0.4183f },
+    { LP(0, LP_AL), 0.5f },
+    { LP(0, LP_FA), 0.0f },
+    { LP(0, LP_FD), 0.5473f },
+    { LP(0, LP_FR), 0.598f },
+    { LP(0, LP_A), 0.0f },
+    { LP(0, LP_D), 0.8182f },
+    { LP(0, LP_S), 0.08f },
+    { LP(0, LP_R), 0.7762f },
+    { LP(0, LP_LEVEL), 0.45f },
+    { LP(0, LP_IBRIL), 0.3f },
+    { LP(0, LP_ILEVEL), 0.4f },
+    { LP(1, LP_SINE), 0.6f },
+    { LP(1, LP_VCF_LEVEL), 0.15f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_HPF), 0.5644f },
+    { LP(1, LP_LPF), 0.6644f },
+    { LP(1, LP_AL), 0.3f },
+    { LP(1, LP_FA), 0.0f },
+    { LP(1, LP_FD), 0.5114f },
+    { LP(1, LP_A), 0.0f },
+    { LP(1, LP_D), 0.7205f },
+    { LP(1, LP_S), 0.0f },
+    { LP(1, LP_R), 0.7205f },
+    { LP(1, LP_LEVEL), 0.3f },
+    { LP(1, LP_ILEVEL), 0.4f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.2f },
+    { P_SP_SIZE, 0.85f },
+    { P_SP_DECAY, 0.6272f },
+    { P_SP_DAMP, 0.55f },
+    { P_SP_MIX, 0.26f },
+    { P_FEET2, 3.0f },
+    { P_RING, 0.12f },
+    { P_RING_SPEED, 0.8376f },
+    { P_DRIFT, 0.04f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.4745f },
+    { P_CH_DEPTH, 0.35f },
+    { P_VCM, 0.5f },
+    { P_PRESET_VOL, 0.7358f },
+    { -1, 0 }
+};
+static const set_t P6[] = {
+    { LP(0, LP_SAW), 1.0f },
+    { LP(0, LP_HPF), 0.3737f },
+    { LP(0, LP_RESH), 0.4183f },
+    { LP(0, LP_LPF), 0.5196f },
+    { LP(0, LP_RESL), 0.4916f },
+    { LP(0, LP_IL), 0.16f },
+    { LP(0, LP_AL), 0.28f },
+    { LP(0, LP_FA), 0.7987f },
+    { LP(0, LP_FD), 0.799f },
+    { LP(0, LP_FR), 0.799f },
+    { LP(0, LP_VCF_LEVEL), 0.8f },
+    { LP(0, LP_A), 0.7692f },
+    { LP(0, LP_D), 0.799f },
+    { LP(0, LP_S), 0.9f },
+    { LP(0, LP_R), 0.8182f },
+    { LP(0, LP_LEVEL), 0.4f },
+    { LP(0, LP_ABRIL), 0.4f },
+    { LP(0, LP_ALEVEL), 0.2f },
+    { LP(1, LP_SQUARE), 1.0f },
+    { LP(1, LP_PW), 0.05f },
+    { LP(1, LP_PWM), 0.3f },
+    { LP(1, LP_PWM_SPEED), 0.123f },
+    { LP(1, LP_HPF), 0.3322f },
+    { LP(1, LP_LPF), 0.4737f },
+    { LP(1, LP_RESL), 0.3764f },
+    { LP(1, LP_IL), 0.16f },
+    { LP(1, LP_AL), 0.24f },
+    { LP(1, LP_FA), 0.8324f },
+    { LP(1, LP_FD), 0.799f },
+    { LP(1, LP_FR), 0.8182f },
+    { LP(1, LP_VCF_LEVEL), 0.75f },
+    { LP(1, LP_SINE), 0.2f },
+    { LP(1, LP_A), 0.7987f },
+    { LP(1, LP_D), 0.799f },
+    { LP(1, LP_S), 0.9f },
+    { LP(1, LP_R), 0.8349f },
+    { LP(1, LP_LEVEL), 0.32f },
+    { LP(1, LP_ABRIL), 0.35f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.3f },
+    { P_SP_SIZE, 0.96f },
+    { P_SP_DECAY, 0.6939f },
+    { P_SP_DAMP, 0.6f },
+    { P_SP_MIX, 0.3f },
+    { P_ATK_MAX, 2.0f },
+    { P_FEET2, 2.0f },
+    { P_DETUNE, 0.6118f },
+    { P_LFO_WAVE, 0.0f },
+    { P_LFO_SPEED, 0.5499f },
+    { P_TR_VCO, 0.35f },
+    { P_DRIFT, 0.1f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.3164f },
+    { P_CH_DEPTH, 0.4f },
+    { P_VCM, 0.6f },
+    { P_PRESET_VOL, 0.7325f },
+    { -1, 0 }
+};
+static const set_t P7[] = {
+    { LP(0, LP_SQUARE), 1.0f },
+    { LP(0, LP_PW), 0.0f },
+    { LP(0, LP_NOISE), 0.18f },
+    { LP(0, LP_HPF), 0.5229f },
+    { LP(0, LP_RESH), 0.639f },
+    { LP(0, LP_LPF), 0.5437f },
+    { LP(0, LP_RESL), 0.639f },
+    { LP(0, LP_IL), 0.08f },
+    { LP(0, LP_AL), 0.16f },
+    { LP(0, LP_FA), 0.7848f },
+    { LP(0, LP_FD), 0.799f },
+    { LP(0, LP_FR), 0.799f },
+    { LP(0, LP_VCF_LEVEL), 0.85f },
+    { LP(0, LP_SINE), 0.15f },
+    { LP(0, LP_A), 0.7692f },
+    { LP(0, LP_D), 0.799f },
+    { LP(0, LP_S), 0.9f },
+    { LP(0, LP_R), 0.799f },
+    { LP(0, LP_LEVEL), 0.45f },
+    { LP(0, LP_ABRIL), 0.3f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_HPF), 0.4644f },
+    { LP(1, LP_RESH), 0.5701f },
+    { LP(1, LP_LPF), 0.4907f },
+    { LP(1, LP_RESL), 0.5845f },
+    { LP(1, LP_AL), 0.16f },
+    { LP(1, LP_FA), 0.811f },
+    { LP(1, LP_FD), 0.799f },
+    { LP(1, LP_FR), 0.807f },
+    { LP(1, LP_VCF_LEVEL), 0.8f },
+    { LP(1, LP_A), 0.7987f },
+    { LP(1, LP_D), 0.799f },
+    { LP(1, LP_S), 0.9f },
+    { LP(1, LP_R), 0.8146f },
+    { LP(1, LP_LEVEL), 0.36f },
+    { LP(1, LP_ABRIL), 0.3f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.3f },
+    { P_SP_SIZE, 0.96f },
+    { P_SP_DECAY, 0.7211f },
+    { P_SP_DAMP, 0.6f },
+    { P_SP_MIX, 0.32f },
+    { P_ATK_MAX, 2.0f },
+    { P_DETUNE, 0.65f },
+    { P_LFO_WAVE, 0.0f },
+    { P_LFO_SPEED, 0.5499f },
+    { P_LFO_VCO, 0.06f },
+    { P_TR_VCO, 0.3f },
+    { P_DRIFT, 0.12f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.2859f },
+    { P_CH_DEPTH, 0.65f },
+    { P_VCM, 0.5f },
+    { P_PRESET_VOL, 0.8625f },
+    { -1, 0 }
+};
+static const set_t P8[] = {
+    { LP(0, LP_SAW), 1.0f },
+    { LP(0, LP_HPF), 0.2544f },
+    { LP(0, LP_RESH), 0.3764f },
+    { LP(0, LP_LPF), 0.4f },
+    { LP(0, LP_RESL), 0.6124f },
+    { LP(0, LP_IL), 0.0f },
+    { LP(0, LP_AL), 0.72f },
+    { LP(0, LP_FA), 0.2007f },
+    { LP(0, LP_FD), 0.5752f },
+    { LP(0, LP_FR), 0.5473f },
+    { LP(0, LP_VCF_LEVEL), 0.95f },
+    { LP(0, LP_A), 0.1003f },
+    { LP(0, LP_D), 0.6618f },
+    { LP(0, LP_S), 0.75f },
+    { LP(0, LP_R), 0.5306f },
+    { LP(0, LP_LEVEL), 0.27f },
+    { LP(0, LP_IBRIL), 0.5f },
+    { LP(0, LP_ILEVEL), 0.4f },
+    { LP(0, LP_ABRIL), 0.3f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_SQUARE), 1.0f },
+    { LP(1, LP_PW), 0.4f },
+    { LP(1, LP_HPF), 0.2322f },
+    { LP(1, LP_LPF), 0.3663f },
+    { LP(1, LP_RESL), 0.4916f },
+    { LP(1, LP_AL), 0.64f },
+    { LP(1, LP_FA), 0.2594f },
+    { LP(1, LP_FD), 0.598f },
+    { LP(1, LP_FR), 0.562f },
+    { LP(1, LP_VCF_LEVEL), 0.9f },
+    { LP(1, LP_A), 0.159f },
+    { LP(1, LP_D), 0.6618f },
+    { LP(1, LP_S), 0.75f },
+    { LP(1, LP_R), 0.5473f },
+    { LP(1, LP_LEVEL), 0.216f },
+    { LP(1, LP_IBRIL), 0.4f },
+    { LP(1, LP_ILEVEL), 0.4f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.2f },
+    { P_SP_SIZE, 0.85f },
+    { P_SP_DECAY, 0.6071f },
+    { P_SP_DAMP, 0.55f },
+    { P_SP_MIX, 0.18f },
+    { P_VMODE, 2.0f },
+    { P_DETUNE, 0.6323f },
+    { P_DRIFT, 0.15f },
+    { P_PORTA, 0.259f },
+    { P_TR_PBEND, 0.15f },
+    { P_VCM, 0.7f },
+    { P_PRESET_VOL, 0.0667f },
+    { -1, 0 }
+};
+static const set_t P9[] = {
+    { LP(0, LP_SQUARE), 1.0f },
+    { LP(0, LP_PW), 0.25f },
+    { LP(0, LP_PWM), 0.25f },
+    { LP(0, LP_PWM_SPEED), 0.2784f },
+    { LP(0, LP_HPF), 0.3196f },
+    { LP(0, LP_RESH), 0.2415f },
+    { LP(0, LP_LPF), 0.5544f },
+    { LP(0, LP_RESL), 0.3536f },
+    { LP(0, LP_IL), 0.2f },
+    { LP(0, LP_AL), 0.32f },
+    { LP(0, LP_FA), 0.1003f },
+    { LP(0, LP_FD), 0.6486f },
+    { LP(0, LP_FR), 0.6339f },
+    { LP(0, LP_VCF_LEVEL), 0.8f },
+    { LP(0, LP_SINE), 0.35f },
+    { LP(0, LP_A), 0.159f },
+    { LP(0, LP_D), 0.799f },
+    { LP(0, LP_S), 0.4f },
+    { LP(0, LP_R), 0.6618f },
+    { LP(0, LP_LEVEL), 0.45f },
+    { LP(0, LP_IBRIL), 0.4f },
+    { LP(0, LP_ILEVEL), 0.4f },
+    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_HPF), 0.2907f },
+    { LP(1, LP_LPF), 0.4907f },
+    { LP(1, LP_RESL), 0.3028f },
+    { LP(1, LP_IL), 0.16f },
+    { LP(1, LP_AL), 0.2f },
+    { LP(1, LP_FA), 0.2007f },
+    { LP(1, LP_FD), 0.6845f },
+    { LP(1, LP_FR), 0.6618f },
+    { LP(1, LP_VCF_LEVEL), 0.7f },
+    { LP(1, LP_SINE), 0.2f },
+    { LP(1, LP_A), 0.2007f },
+    { LP(1, LP_D), 0.8182f },
+    { LP(1, LP_S), 0.35f },
+    { LP(1, LP_R), 0.6737f },
+    { LP(1, LP_LEVEL), 0.32f },
+    { LP(1, LP_IBRIL), 0.3f },
+    { LP(1, LP_ILEVEL), 0.3f },
+    { P_SPACE, 1.0f },
+    { P_SP_PRE, 0.2f },
+    { P_SP_SIZE, 0.85f },
+    { P_SP_DECAY, 0.6071f },
+    { P_SP_DAMP, 0.55f },
+    { P_SP_MIX, 0.22f },
+    { P_DETUNE, 0.3586f },
+    { P_DRIFT, 0.1f },
+    { P_CHORUS, 1.0f },
+    { P_CH_SPEED, 0.3673f },
+    { P_CH_DEPTH, 0.45f },
+    { P_TREM, 1.0f },
+    { P_TREM_SPEED, 0.7154f },
+    { P_TREM_DEPTH, 0.2f },
+    { P_VCM, 0.55f },
+    { P_PRESET_VOL, 0.725f },
+    { -1, 0 }
+};
+static const set_t P10[] = {
+    { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_LPF), 0.75f },
     { LP(1, LP_SAW), 1.0f },
     { LP(1, LP_LPF), 0.75f },
@@ -14,7 +584,7 @@ static const set_t P0[] = {
     { P_PRESET_VOL, 0.3842f },
     { -1, 0 }
 };
-static const set_t P1[] = {
+static const set_t P11[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.2824f },
     { LP(0, LP_RESH), 0.2739f },
@@ -80,7 +650,7 @@ static const set_t P1[] = {
     { P_PRESET_VOL, 0.3167f },
     { -1, 0 }
 };
-static const set_t P2[] = {
+static const set_t P12[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.2985f },
     { LP(0, LP_RESH), 0.3028f },
@@ -139,7 +709,7 @@ static const set_t P2[] = {
     { P_PRESET_VOL, 0.2783f },
     { -1, 0 }
 };
-static const set_t P3[] = {
+static const set_t P13[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.65f },
     { LP(0, LP_PWM), 0.08f },
@@ -205,7 +775,7 @@ static const set_t P3[] = {
     { P_PRESET_VOL, 0.4683f },
     { -1, 0 }
 };
-static const set_t P4[] = {
+static const set_t P14[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.2644f },
     { LP(0, LP_RESH), 0.2415f },
@@ -263,7 +833,7 @@ static const set_t P4[] = {
     { P_PRESET_VOL, 0.545f },
     { -1, 0 }
 };
-static const set_t P5[] = {
+static const set_t P15[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.05f },
     { LP(0, LP_PWM), 0.4f },
@@ -323,7 +893,7 @@ static const set_t P5[] = {
     { P_PRESET_VOL, 0.8033f },
     { -1, 0 }
 };
-static const set_t P6[] = {
+static const set_t P16[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.2f },
     { LP(0, LP_PWM), 0.5f },
@@ -379,7 +949,7 @@ static const set_t P6[] = {
     { P_PRESET_VOL, 0.8392f },
     { -1, 0 }
 };
-static const set_t P7[] = {
+static const set_t P17[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.125f },
     { LP(0, LP_PWM), 0.6f },
@@ -435,7 +1005,7 @@ static const set_t P7[] = {
     { P_PRESET_VOL, 1.0f },
     { -1, 0 }
 };
-static const set_t P8[] = {
+static const set_t P18[] = {
     { LP(0, LP_SINE), 0.9f },
     { LP(0, LP_VCF_LEVEL), 0.25f },
     { LP(0, LP_SQUARE), 1.0f },
@@ -474,7 +1044,7 @@ static const set_t P8[] = {
     { P_PRESET_VOL, 0.5475f },
     { -1, 0 }
 };
-static const set_t P9[] = {
+static const set_t P19[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.0f },
     { LP(0, LP_NOISE), 0.26f },
@@ -522,7 +1092,7 @@ static const set_t P9[] = {
     { P_PRESET_VOL, 0.2533f },
     { -1, 0 }
 };
-static const set_t P10[] = {
+static const set_t P20[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.1907f },
     { LP(0, LP_RESH), 0.2415f },
@@ -579,7 +1149,7 @@ static const set_t P10[] = {
     { P_PRESET_VOL, 0.7075f },
     { -1, 0 }
 };
-static const set_t P11[] = {
+static const set_t P21[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.4059f },
     { LP(0, LP_RESH), 0.4916f },
@@ -630,7 +1200,7 @@ static const set_t P11[] = {
     { P_PRESET_VOL, 0.9042f },
     { -1, 0 }
 };
-static const set_t P12[] = {
+static const set_t P22[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.5f },
     { LP(0, LP_PWM), 0.4f },
@@ -676,7 +1246,7 @@ static const set_t P12[] = {
     { P_PRESET_VOL, 0.8042f },
     { -1, 0 }
 };
-static const set_t P13[] = {
+static const set_t P23[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.2322f },
     { LP(0, LP_RESH), 0.2739f },
@@ -729,7 +1299,7 @@ static const set_t P13[] = {
     { P_PRESET_VOL, 0.6342f },
     { -1, 0 }
 };
-static const set_t P14[] = {
+static const set_t P24[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.2322f },
     { LP(0, LP_RESH), 0.2739f },
@@ -783,7 +1353,7 @@ static const set_t P14[] = {
     { P_PRESET_VOL, 0.18f },
     { -1, 0 }
 };
-static const set_t P15[] = {
+static const set_t P25[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.2907f },
     { LP(0, LP_RESH), 0.3291f },
@@ -838,7 +1408,7 @@ static const set_t P15[] = {
     { P_PRESET_VOL, 0.2433f },
     { -1, 0 }
 };
-static const set_t P16[] = {
+static const set_t P26[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.1737f },
     { LP(0, LP_LPF), 0.3663f },
@@ -893,7 +1463,7 @@ static const set_t P16[] = {
     { P_PRESET_VOL, 0.6367f },
     { -1, 0 }
 };
-static const set_t P17[] = {
+static const set_t P27[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.4381f },
     { LP(0, LP_RESH), 0.3979f },
@@ -931,7 +1501,7 @@ static const set_t P17[] = {
     { P_PRESET_VOL, 0.9283f },
     { -1, 0 }
 };
-static const set_t P18[] = {
+static const set_t P28[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.4644f },
     { LP(0, LP_RESH), 0.2041f },
@@ -983,7 +1553,7 @@ static const set_t P18[] = {
     { P_PRESET_VOL, 0.6467f },
     { -1, 0 }
 };
-static const set_t P19[] = {
+static const set_t P29[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.125f },
     { LP(0, LP_PWM), 0.5f },
@@ -1035,7 +1605,7 @@ static const set_t P19[] = {
     { P_PRESET_VOL, 1.0f },
     { -1, 0 }
 };
-static const set_t P20[] = {
+static const set_t P30[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.8f },
     { LP(0, LP_PWM), 0.3f },
@@ -1087,7 +1657,7 @@ static const set_t P20[] = {
     { P_PRESET_VOL, 1.0f },
     { -1, 0 }
 };
-static const set_t P21[] = {
+static const set_t P31[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.0f },
     { LP(0, LP_HPF), 0.3644f },
@@ -1124,7 +1694,7 @@ static const set_t P21[] = {
     { P_PRESET_VOL, 1.0f },
     { -1, 0 }
 };
-static const set_t P22[] = {
+static const set_t P32[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.75f },
     { LP(0, LP_HPF), 0.5644f },
@@ -1162,7 +1732,7 @@ static const set_t P22[] = {
     { P_PRESET_VOL, 0.9875f },
     { -1, 0 }
 };
-static const set_t P23[] = {
+static const set_t P33[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.875f },
     { LP(0, LP_HPF), 0.5381f },
@@ -1212,7 +1782,7 @@ static const set_t P23[] = {
     { P_PRESET_VOL, 0.5925f },
     { -1, 0 }
 };
-static const set_t P24[] = {
+static const set_t P34[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.1737f },
     { LP(0, LP_LPF), 0.4907f },
@@ -1265,7 +1835,7 @@ static const set_t P24[] = {
     { P_PRESET_VOL, 0.2642f },
     { -1, 0 }
 };
-static const set_t P25[] = {
+static const set_t P35[] = {
     { LP(0, LP_SINE), 0.8f },
     { LP(0, LP_VCF_LEVEL), 0.3f },
     { LP(0, LP_SQUARE), 1.0f },
@@ -1309,7 +1879,7 @@ static const set_t P25[] = {
     { P_PRESET_VOL, 0.8f },
     { -1, 0 }
 };
-static const set_t P26[] = {
+static const set_t P36[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.875f },
     { LP(0, LP_HPF), 0.5059f },
@@ -1352,7 +1922,7 @@ static const set_t P26[] = {
     { P_PRESET_VOL, 0.9267f },
     { -1, 0 }
 };
-static const set_t P27[] = {
+static const set_t P37[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.5381f },
     { LP(0, LP_RESH), 0.3979f },
@@ -1394,7 +1964,7 @@ static const set_t P27[] = {
     { P_PRESET_VOL, 0.7408f },
     { -1, 0 }
 };
-static const set_t P28[] = {
+static const set_t P38[] = {
     { LP(0, LP_SINE), 0.7f },
     { LP(0, LP_VCF_LEVEL), 0.3f },
     { LP(0, LP_SQUARE), 1.0f },
@@ -1429,7 +1999,7 @@ static const set_t P28[] = {
     { P_PRESET_VOL, 0.7008f },
     { -1, 0 }
 };
-static const set_t P29[] = {
+static const set_t P39[] = {
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_HPF), 0.0737f },
     { LP(0, LP_LPF), 0.2585f },
@@ -1473,7 +2043,7 @@ static const set_t P29[] = {
     { P_PRESET_VOL, 0.9292f },
     { -1, 0 }
 };
-static const set_t P30[] = {
+static const set_t P40[] = {
     { LP(0, LP_SQUARE), 1.0f },
     { LP(0, LP_PW), 0.5f },
     { LP(0, LP_PWM), 0.2f },
@@ -1512,7 +2082,7 @@ static const set_t P30[] = {
     { P_PRESET_VOL, 0.6875f },
     { -1, 0 }
 };
-static const set_t P31[] = {
+static const set_t P41[] = {
     { LP(0, LP_SINE), 0.8f },
     { LP(0, LP_VCF_LEVEL), 0.4f },
     { LP(0, LP_NOISE), 0.3f },
@@ -1548,7 +2118,7 @@ static const set_t P31[] = {
     { P_PRESET_VOL, 0.4617f },
     { -1, 0 }
 };
-static const set_t P32[] = {
+static const set_t P42[] = {
     { LP(0, LP_NOISE), 0.6f },
     { LP(0, LP_HPF), 0.6644f },
     { LP(0, LP_RESH), 0.639f },
@@ -1587,7 +2157,7 @@ static const set_t P32[] = {
     { P_PRESET_VOL, 1.0f },
     { -1, 0 }
 };
-static const set_t P33[] = {
+static const set_t P43[] = {
     { LP(0, LP_SINE), 0.6f },
     { LP(0, LP_VCF_LEVEL), 0.5f },
     { LP(0, LP_SQUARE), 1.0f },
@@ -1620,6 +2190,16 @@ static const set_t P33[] = {
 };
 
 const dd_preset_t DD_PRESETS[] = {
+    { "MIDNIGHT OATH", "SIGNATURE" },
+    { "CHROME RAIN", "SIGNATURE" },
+    { "VELVET ENGINE", "SIGNATURE" },
+    { "SODIUM HAZE", "SIGNATURE" },
+    { "LAST TRAIN NORTH", "SIGNATURE" },
+    { "PAPER LANTERNS", "SIGNATURE" },
+    { "HOLLOW SUN", "SIGNATURE" },
+    { "STATIC PRAYER", "SIGNATURE" },
+    { "IRON TIDE", "SIGNATURE" },
+    { "DREAM RECALL", "SIGNATURE" },
     { "INIT", "INIT" },
     { "NEON DUSK", "NIGHT CITY" },
     { "HIGHRISE BRASS", "NIGHT CITY" },
@@ -1655,8 +2235,9 @@ const dd_preset_t DD_PRESETS[] = {
     { "RAIN ON NEON", "FX" },
     { "EYE TEST", "FX" },
 };
-static const set_t *const SETS[] = { P0, P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31, P32, P33 };
-const int DD_NPRESETS = 34;
+static const set_t *const SETS[] = { P0, P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31, P32, P33, P34, P35, P36, P37, P38, P39, P40, P41, P42, P43 };
+const int DD_NPRESETS = 44;
+const int DD_PRESET_INIT = 10;
 
 void dd_preset_values(int i, float *v)
 {

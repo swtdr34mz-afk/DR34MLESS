@@ -17,6 +17,8 @@
  *               together or apart, the envelopes' longest times, the bend range, the mod wheel's destination
  *   effects     the RING MODULATOR (depth, speed, its attack and decay), CHORUS and TREMOLO
  *   SPACE       a long, dark, slowly moving hall
+ *   VCM         each voice (and each of its layers) a card of its own: a few cents, its filters a little brighter or
+ *               darker, its envelopes a shade quicker or slower, its level - fixed, the same every time (swtd_vcm.h)
  *   touch       poly aftertouch, channel pressure (all held notes, or the newest only), MPE, or SWELL: the pressure
  *               made by holding the key (for keyboards without aftertouch); the RIBBON (a slide)
  *
@@ -62,6 +64,8 @@ enum {
     P_TOUCH, P_TUNE, P_VOLUME, P_EDIT_LAYER,
     /* LOW SPLIT: below the split point one more voice, the same sound, 0 / 1 / 2 octaves down */
     P_SPLIT, P_SPLIT_NOTE,
+    /* VCM (voice component modeling): every voice its own small, fixed deviations - 0: off (saved with the patch) */
+    P_VCM,
     DD_NPARAM
 };
 #define P_MASTER P_COARSE

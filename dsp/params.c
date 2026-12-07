@@ -102,6 +102,7 @@ void dd_value_text(int i, float v, char *out, int len)
     case P_PORTA: { float t = dc_porta(v); if (t <= 0) snprintf(out, (size_t)len, "OFF"); else { time_text(t, out, len); strncat(out, "/OCT", (size_t)len - strlen(out) - 1); } return; }
     case P_SUSTAIN: time_text(dc_sustain(v), out, len); return;
     case P_DRIFT: snprintf(out, (size_t)len, "%.1f Hz", dc_drift(v)); return;
+    case P_VCM: if (v < 0.005f) snprintf(out, (size_t)len, "OFF"); else snprintf(out, (size_t)len, "%.0f%%", v * 100.0f); return;
     case P_PRESET_VOL: snprintf(out, (size_t)len, "%+.1f dB", dc_db6(v)); return;
     case P_RING_SPEED: hz_text(dc_ring_speed(v), out, len); return;
     case P_RING_ATK: case P_RING_DEC: time_text(dc_ring_time(v), out, len); return;
