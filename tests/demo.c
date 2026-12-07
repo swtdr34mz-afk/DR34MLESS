@@ -235,7 +235,7 @@ int main(int argc, char **argv)
         const char *worstWhat = "";
         for (unsigned e = 0; e < sizeof evs / sizeof evs[0]; e++) {
             dd_t *w = dd_new(48000.0f);
-            dd_preset_values(0, pv);
+            dd_preset_values(DD_PRESET_INIT, pv);
             pv[evs[e].p] = evs[e].from;
             for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, pv[i]);
             NOTE(48); NOTE(55); NOTE(60);
@@ -265,6 +265,31 @@ int main(int argc, char **argv)
         if (worst >= 20.0f) { printf("FAIL: a click: %s, %.1f x the sound's usual hiss\n", worstWhat, worst); fails++; }
     }
     #undef NOTE
+
+    /* VCM: off sounds as without it; on, every voice its own card - the same in every instance, the level kept */
+    {
+        static float vl[3][24000], vr[24000], pv[DD_NPARAM];
+        const float amt[3] = { 0.0f, 1.0f, 1.0f };
+        for (int r = 0; r < 3; r++) {
+            dd_t *w = dd_new(48000.0f);
+            dd_preset_values(DD_PRESET_INIT, pv);
+            pv[P_VCM] = amt[r];
+            for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, pv[i]);
+            for (int n = 48; n <= 72; n += 4) dd_note_on(w, n, 0.8f, 0);
+            for (int i = 0; i < 24000; i += 256) dd_render(w, vl[r] + i, vr + i, 256);
+            dd_free(w);
+        }
+        double e0 = 0, e1 = 0, d01 = 0, d12 = 0;
+        for (int i = 0; i < 24000; i++) {
+            e0 += vl[0][i] * vl[0][i]; e1 += vl[1][i] * vl[1][i];
+            d01 += (vl[0][i] - vl[1][i]) * (vl[0][i] - vl[1][i]); d12 += (vl[1][i] - vl[2][i]) * (vl[1][i] - vl[2][i]);
+        }
+        double db = 10 * log10((e1 + 1e-12) / (e0 + 1e-12));
+        printf("  VCM: on vs off %.1f%% different, level %+.2f dB, the same twice: %s\n", 100 * sqrt(d01 / (e0 + 1e-12)), db, d12 == 0 ? "yes" : "NO");
+        CHECK(d01 > e0 * 1e-4, "VCM changes nothing");
+        CHECK(d12 == 0, "VCM: two instances sound different (the cards must be fixed)");
+        CHECK(fabs(db) < 1.5, "VCM moves the level by %.2f dB", db);
+    }
 
     return fails ? 1 : 0;
 }

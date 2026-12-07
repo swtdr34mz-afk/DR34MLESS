@@ -210,7 +210,7 @@ void Shell::settingsMenu(juce::Component *near)
         menu.addSubMenu(juce::String(d->name) + ":  " + ddValueText(p, cur), sub);
     };
     juce::PopupMenu voice, timeM, midi, touch;
-    for (int p : { P_VMODE, P_VOICES, P_PLAYBACK, P_DRIFT, P_HPF_MOD, P_PRESET_VOL }) add(voice, p);
+    for (int p : { P_VMODE, P_VOICES, P_PLAYBACK, P_DRIFT, P_VCM, P_HPF_MOD, P_PRESET_VOL }) add(voice, p);
     for (int p : { P_LFO_DEPTH, P_LFO_MODE, P_PWM_MODE, P_ATK_MAX, P_DR_MAX }) add(timeM, p);
     for (int p : { P_BEND, P_MOD_DEST, P_MOD_POL, P_KB_WIDTH, P_RIB_RANGE, P_TUNE }) add(midi, p);
     for (int p : { P_TOUCH, P_SWELL_TIME, P_SWELL_DEPTH }) add(touch, p);
@@ -386,7 +386,7 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     /* the section zoom: on the panel, not on the studio's screen */
     shell.onView = [this](int v) {
         zoom.setPanelSize((float)Shell::W, (float)Shell::H);
-        zoom.setSections(v == 0 ? shell.panel.zoomSections() : std::vector<szoom::Section>());
+        zoom.setSections(v == 0 && swtd::HelpSettings::zoom() ? shell.panel.zoomSections() : std::vector<szoom::Section>());
         if (getWidth() > 0) zoom.resized();
     };
     shell.onView(proc.uiView.load());
@@ -396,7 +396,9 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     ready = true;
     setSize((int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s));
     addAndMakeVisible(help);
-    help.place(0.86f, 0.855f, 0.012f);
+    help.withZoom();
+    help.onChange = [this] { if (shell.onView) shell.onView(proc.uiView.load()); };   /* (Section zoom on / off: at once) */
+    placeHelp();
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -408,9 +410,12 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
 
 DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiScale.load(), proc.uiView.load()); }
 
+/* the "?": right beside the PHONE button, the same place in every plugin (and in both views) */
+void DdEditor::placeHelp() { help.placeBesidePhone(dd_ui::PanelView::phoneArea(), (float)Shell::W, (float)Shell::H); }
+
 void DdEditor::resized()
 {
-    help.place(0.86f, 0.855f, 0.012f);
+    placeHelp();
     float s = (float)getWidth() / (float)Shell::W;
     zoom.resized();   /* (the shell's scale, or the zoomed section's) */
     if (ready) proc.uiScale.store(s);

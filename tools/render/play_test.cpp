@@ -97,10 +97,10 @@ int main(int argc, char **argv)
                 }
             }
         /* the last: from a poly patch to a mono one (CLARINET) with a chord down, and there it stays */
-        proc.loadPatch(1);
+        proc.loadPatch(DD_PRESET_INIT + 1);
         { juce::MidiBuffer m; for (int n : loop) m.addEvent(juce::MidiMessage::noteOn(1, n, (juce::uint8)90), 0); block(m); }
         for (int b = 0; b < 20; b++) { juce::MidiBuffer e; block(e); }
-        proc.loadPatch(21);
+        proc.loadPatch(DD_PRESET_INIT + 21);
         for (int b = 0; b < 20; b++) { juce::MidiBuffer e; block(e); }
         { juce::MidiBuffer m; for (int n : loop) { m.addEvent(juce::MidiMessage::noteOff(1, n), 0); m.addEvent(juce::MidiMessage::noteOff(1, n - 12), 0); } block(m); }
         for (int b = 0; b < SR * 14 / B; b++) { juce::MidiBuffer e; block(e); }

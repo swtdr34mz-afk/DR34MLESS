@@ -16,7 +16,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DdProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     std::vector<float> def((size_t)DD_NPARAM);
-    dd_preset_values(1, def.data());          /* (a new instance opens with NEON DUSK) */
+    dd_preset_values(0, def.data());          /* (a new instance opens with the first SIGNATURE patch) */
     for (int i = 0; i < DD_NPARAM; i++) {
         const dd_param_t *d = dd_param_info(i);
         juce::ParameterID id{ paramId(i), 1 };
@@ -46,7 +46,7 @@ DdProcessor::DdProcessor()
     }
     for (int v = 0; v < DD_NVOICE; v++) voiceMeter[v].store(0);
     engine = dd_new(44100.0f);
-    program = 1; hostProgram = 1; shownName = DD_PRESETS[1].name;
+    program = 0; hostProgram = 0; shownName = DD_PRESETS[0].name;
     uiScale.store(lastScale());
     uiView.store(lastView());
     loadUserPresets();
@@ -66,7 +66,7 @@ void DdProcessor::setupRemote()
                                 {(int)LP_R, "A Release"}, {(int)LP_LEVEL, "Level"}})
             remote.addParam(paramId(LP(l, p)), label, g);
     }
-    for (auto [p, label] : {std::pair{(int)P_MIX, "Mix I / II"}, {(int)P_BRIL, "Brilliance"}, {(int)P_RESO, "Resonance"}, {(int)P_DETUNE, "Detune"},
+    for (auto [p, label] : {std::pair{(int)P_MIX, "Mix I / II"}, {(int)P_BRIL, "Brilliance"}, {(int)P_RESO, "Resonance"}, {(int)P_DETUNE, "Detune"}, {(int)P_VCM, "VCM"},
                             {(int)P_LFO_SPEED, "LFO Speed"}, {(int)P_LFO_VCO, "LFO > VCO"}, {(int)P_LFO_VCF, "LFO > VCF"}, {(int)P_LFO_VCA, "LFO > VCA"},
                             {(int)P_PORTA, "Portamento"}, {(int)P_VOLUME, "Volume"}})
         remote.addParam(paramId(p), label, "MASTER");
@@ -263,7 +263,7 @@ void DdProcessor::loadUserPresets()
     auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.dd34");
     files.sort();
     std::vector<float> def((size_t)DD_NPARAM);
-    dd_preset_values(0, def.data());
+    dd_preset_values(DD_PRESET_INIT, def.data());
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f)) {
             if (!xml->hasTagName("DR34MLESSPATCH")) continue;
@@ -309,6 +309,7 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
+    xml->setAttribute("bank", 2);   /* (2.0: the SIGNATURE patches in front) */
     xml->setAttribute("hostProgram", hostProgram);
     xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
@@ -320,8 +321,10 @@ void DdProcessor::setStateInformation(const void *data, int size)
 {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
-    program = juce::jlimit(0, numPatches() - 1, xml->getIntAttribute("program", 1));
-    hostProgram = juce::jlimit(0, DD_NPRESETS - 1, xml->getIntAttribute("hostProgram", program < DD_NPRESETS ? program : 0));
+    /* saved before 2.0 (no "bank"): the SIGNATURE patches came in front of the others since - their numbers move up */
+    const int shift = xml->getIntAttribute("bank", 1) < 2 ? DD_PRESETS_OLD_SHIFT : 0;
+    program = juce::jlimit(0, numPatches() - 1, xml->getIntAttribute("program", 1 - shift) + shift);
+    hostProgram = juce::jlimit(0, DD_NPRESETS - 1, xml->getIntAttribute("hostProgram", program < DD_NPRESETS ? program - shift : -shift) + shift);
     if (program < DD_NPRESETS) hostProgram = program;
     shownName = xml->getStringAttribute("patchName", patchName(program));
     /* a user patch: find it by its name (the folder may have changed since) */

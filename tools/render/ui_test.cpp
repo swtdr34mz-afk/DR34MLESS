@@ -75,6 +75,40 @@ int main()
         check(proc.currentPatch() == u && proc.currentName() == "MY PAD", "a DAW preset of a user patch: its name");
         tmp.deleteRecursively();
     }
+    /* 2.0: a project saved before (no "bank") keeps its patch - the numbers moved up by the SIGNATURE patches */
+    {
+        DdProcessor proc;
+        proc.loadPatch(DD_PRESET_INIT + 3);
+        juce::MemoryBlock st; proc.getStateInformation(st);
+        std::unique_ptr<juce::XmlElement> x(juce::AudioProcessor::getXmlFromBinary(st.getData(), (int)st.getSize()));
+        x->removeAttribute("bank"); x->setAttribute("program", 3); x->setAttribute("hostProgram", 3);
+        juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary(*x, old);
+        DdProcessor p2; p2.setStateInformation(old.getData(), (int)old.getSize());
+        check(p2.currentPatch() == DD_PRESET_INIT + 3 && p2.getCurrentProgram() == DD_PRESET_INIT + 3, "a project from before 2.0: the same patch");
+        DdProcessor p3; check(p3.currentPatch() == 0 && juce::String(DD_PRESETS[0].category) == "SIGNATURE", "a new instance: the first SIGNATURE patch");
+    }
+    /* PHONE LINK: on, the page and the controls answer, a control set from the phone reaches the sound */
+    {
+        DdProcessor proc;
+        bool on = proc.remote.setEnabled(true);
+        check(on, "phone link: on (a port opened)");
+        if (on) {
+            juce::URL u(proc.remote.url());
+            juce::String key = u.getParameterValues()[u.getParameterNames().indexOf("k")];
+            int port = u.toString(false).fromLastOccurrenceOf(":", false, false).getIntValue();
+            auto get = [&](const juce::String &path) {
+                auto in = juce::URL("http://127.0.0.1:" + juce::String(port) + path + (path.contains("?") ? "&" : "?") + "k=" + key)
+                              .createInputStream(juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress).withConnectionTimeoutMs(3000));
+                return in ? in->readEntireStreamAsString() : juce::String();
+            };
+            check(get("/").containsIgnoreCase("<html"), "phone link: the page");
+            auto layout = get("/api/layout");
+            check(layout.contains("\"VCM\"") && layout.contains("LPF"), "phone link: the controls (VCM too)");
+            check(get("/api/set?id=" + DdProcessor::paramId(P_VCM) + "&v=0.8").contains("\"ok\":true"), "phone link: a control set from the phone (accepted)");
+            check(get("/api/state").isNotEmpty(), "phone link: the state");
+            proc.remote.setEnabled(false);
+        }
+    }
     std::printf(fails ? "%d FAILED\n" : "all ok\n", fails);
     return fails ? 1 : 0;
 }

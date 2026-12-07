@@ -93,7 +93,7 @@ jobs:
           r=build-render/dd_render_artefacts/Release/dd_render
           $r shots/panel.png 1 1.0 panel
           $r shots/studio.png 1 1.0 studio 2
-          $r shots/studio-blues.png 3 1.0 studio 0
+          $r shots/studio-blues.png 13 1.0 studio 0
           # the window's size kept (closed and opened again, with the project, a new instance); the LCD's workings
           xvfb-run -a build-render/dd_ui_test_artefacts/Release/dd_ui_test || build-render/dd_ui_test_artefacts/Release/dd_ui_test
           # every patch as a host plays it (no bursts, no stuck notes) - and the patches browsed while a loop plays

@@ -134,5 +134,6 @@ const dd_param_t DD_MASTER_PARAMS[DD_NPARAM - P_MASTER] = {
     M(P_EDIT_LAYER) = C("EDIT LAYER", ELAYER, 2),
     M(P_SPLIT) = C("LOW SPLIT", SPLIT, 0),
     M(P_SPLIT_NOTE) = C("SPLIT POINT", SNOTE, 24),
+    M(P_VCM) = S("VCM", 0.0f, "0", "100%"),
 #undef M
 };
