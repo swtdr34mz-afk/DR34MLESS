@@ -8,6 +8,9 @@ Discord post follow.
 
 ## Unreleased
 
+<!-- no-announce -->
+- Mac installer: the VST3 now goes into /Library/Audio/Plug-Ins/VST3/SWTDR34MZ (same as P0RT4L); an older copy right in VST3 is removed, so the DAW does not list it twice.
+
 ## 2.0.0
 - New: VCM (Voice Component Modeling) - every voice its own small, fixed character: a few cents of tuning, the filters a little brighter or darker, the envelopes a shade quicker or slower, its level. One control for the amount (MENU > VOICE > VCM, and on the phone remote), 0 = off, saved with the patch. Old patches and projects sound exactly as before. (Thanks maxhult830 for the idea!)
 - New: SIGNATURE - 10 new patches right at the front, made to start a track: MIDNIGHT OATH, CHROME RAIN, VELVET ENGINE, SODIUM HAZE, LAST TRAIN NORTH, PAPER LANTERNS, HOLLOW SUN, STATIC PRAYER, IRON TIDE, DREAM RECALL. A new instance opens with MIDNIGHT OATH; projects saved before keep their patch.
