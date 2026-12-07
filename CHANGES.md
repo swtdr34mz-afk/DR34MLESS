@@ -9,6 +9,7 @@ Discord post follow.
 ## Unreleased
 - [major] New: VCM (Voice Component Modeling) - every voice its own small, fixed character: a few cents of tuning, the filters a little brighter or darker, the envelopes a shade quicker or slower, its level. One control for the amount (MENU > VOICE > VCM, and on the phone remote), 0 = off, saved with the patch. Old patches and projects sound exactly as before. (Thanks maxhult830 for the idea!)
 - New: SIGNATURE - 10 new patches right at the front, made to start a track: MIDNIGHT OATH, CHROME RAIN, VELVET ENGINE, SODIUM HAZE, LAST TRAIN NORTH, PAPER LANTERNS, HOLLOW SUN, STATIC PRAYER, IRON TIDE, DREAM RECALL. A new instance opens with MIDNIGHT OATH; projects saved before keep their patch.
+- Better filters: the high-pass and low-pass now behave like the transconductance (OTA) filters of the late-seventies instruments they come from - a rounder, creamier sweep and a resonance that swells instead of whistling, run at twice the rate so nothing gets grainy. Patches keep their levels.
 - The "?" button now sits right beside PHONE, and its menu has "Section zoom" (on by default; one setting for all SWTD plugins) - turn it off if you don't want the panel to zoom when you click a section's name.
 
 ## 0.5.11

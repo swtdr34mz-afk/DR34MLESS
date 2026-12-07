@@ -22,7 +22,11 @@
 #define MAXBLOCK 256
 
 
-typedef struct { float ic1, ic2, g0, g1, k; } svf_t;
+typedef struct {
+    float ic1, ic2, g0, g1, k;
+    float hu, bu;                   /* the OTAs' inputs a step ago (their saturation now) */
+    float xp, yp;                   /* (the low-pass: the last input, the last half-step's output - the 2x oversampling) */
+} svf_t;
 
 enum { ES_OFF, ES_ATTACK, ES_DECAY, ES_SUSTAIN, ES_RELEASE };
 
@@ -420,24 +424,54 @@ static float lfo_value(dd_t *u, float *ph, float *rnd, float hz, float dt)
 }
 
 /* ------------------------------------------------------------------------------------ render --- */
+/* The filters, as on the instruments they come from: a 12 dB high-pass into a 12 dB low-pass, each a state-variable
+ * filter whose two integrators are transconductance amplifiers (OTAs). An OTA's current is the tanh of its input: a
+ * little rounder the harder it is driven, and a resonance that swells instead of whistling - it gives way softly,
+ * its peak never sharp. Each integrator's gain is that of its OTA at the level it had a moment ago (the tanh's
+ * slope, linearised round where it is: stable at any setting), the pair solved exactly (zero-delay feedback, TPT).
+ * They run at twice the rate (the drive's overtones do not fold back down), so g is set for 2 x sr. */
+#define SVF_DRIVE 0.55f             /* the voice's level into the OTAs: where their curve starts to bend */
 static inline void svf_set(svf_t *f, float hz, float q, float sr)
 {
-    hz = clampf(hz, 8.0f, sr * 0.45f);
-    f->g1 = tanf(PI_F * hz / sr);
+    hz = clampf(hz, 8.0f, sr * 0.47f);
+    f->g1 = tanf(PI_F * hz / (2.0f * sr));
     f->k = 1.0f / q;
 }
 
-/* one sample through a state-variable filter; type 0 low, 1 high; g moved from g0 toward g1 */
-static inline float svf_run(svf_t *f, float x, float g, int high)
+/* tanh(u) / u: the OTA's gain at u (1 when quiet, less the harder it is driven) */
+static inline float ota_gain(float u)
 {
-    float k = f->k + 0.06f * fabsf(f->ic1);                /* (driven hard: the resonance gives way) */
-    float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
-    float v3 = x - f->ic2;
-    float v1 = a1 * f->ic1 + a2 * v3;
-    float v2 = f->ic2 + a2 * f->ic1 + a3 * v3;
-    f->ic1 = 2.0f * v1 - f->ic1;
-    f->ic2 = 2.0f * v2 - f->ic2;
-    return high ? x - k * v1 - v2 : v2;
+    float a = u * u;
+    if (a >= 9.0f) return 1.0f / fabsf(u);
+    return (27.0f + a) / (27.0f + 9.0f * a);
+}
+
+/* one half-step (2 x sr) through a state-variable filter; type 0 low, 1 high */
+static inline float svf_step(svf_t *f, float x, float g, int high)
+{
+    float g1 = g * ota_gain(f->hu), g2 = g * ota_gain(f->bu);
+    float k = f->k + 0.2f * fabsf(f->bu);                  /* (driven hard: the damping OTA lets the peak down too) */
+    float hp = (x - (k + g2) * f->ic1 - f->ic2) / (1.0f + k * g1 + g1 * g2);
+    float bp = g1 * hp + f->ic1;
+    float lp = g2 * bp + f->ic2;
+    f->ic1 = bp + g1 * hp;
+    f->ic2 = lp + g2 * bp;
+    f->hu = hp; f->bu = bp;
+    return high ? hp : lp;
+}
+
+/* one sample through the pair (HPF into LPF), at twice the rate: the input's halfway point, then the input; back
+ * down by a short half-band (1/4 1/2 1/4) */
+static inline float filters_run(svf_t *hp, svf_t *lp, float x, float gh, float gl)
+{
+    x *= SVF_DRIVE;
+    float xm = 0.5f * (lp->xp + x);
+    lp->xp = x;
+    float a = svf_step(lp, svf_step(hp, xm, gh, 1), gl, 0);
+    float b = svf_step(lp, svf_step(hp, x, gh, 1), gl, 0);
+    float y = 0.25f * lp->yp + 0.5f * a + 0.25f * b;
+    lp->yp = b;
+    return y * (1.0f / SVF_DRIVE);
 }
 
 static void env_step_block(dd_t *u, voice_t *v, int l, float dt)
@@ -603,8 +637,7 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
                 L->ph += inc; if (L->ph >= 1.0) L->ph -= 1.0;
                 x = soft(x * 0.8f) * 1.25f;
                 float gh = L->hp.g0 + (L->hp.g1 - L->hp.g0) * t, gl = L->lp.g0 + (L->lp.g1 - L->lp.g0) * t;
-                float y = svf_run(&L->hp, x, gh, 1);
-                y = svf_run(&L->lp, y, gl, 0);
+                float y = filters_run(&L->hp, &L->lp, x, gh, gl);
                 float g = L->gain0 + (L->gain1 - L->gain0) * t;
                 out[pos + i] += (y * vcfl + sn * sinl) * g * 0.22f;
             }
