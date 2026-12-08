@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New: LFO SYNC (menu: TIME) - the sub oscillator on your DAW's tempo: 1/1 to 1/16, triplets and dotted; when the transport starts it sits where the bar puts it. (Thanks Non Person!)
 
 ## 2.0.1
 <!-- no-announce -->
