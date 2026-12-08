@@ -291,5 +291,28 @@ int main(int argc, char **argv)
         CHECK(fabs(db) < 1.5, "VCM moves the level by %.2f dB", db);
     }
 
+    /* LFO SYNC: 1/4 at 120 BPM is 2 cycles a second (the mono LFO counted by its rising zero crossings); a start of
+       the transport puts it at the bar's phase */
+    {
+        dd_t *u = dd_new(48000.0f);
+        dd_param(u, P_LFO_SYNC, 3.0f);
+        dd_param(u, P_LFO_MODE, 1.0f);
+        dd_param(u, P_LFO_WAVE, 0.0f);
+        dd_host(u, 0, 0.0, 120.0);
+        dd_note_on(u, 60, 0.8f, 0);
+        float l[256], r[256], prev = 0.0f;
+        int ups = 0;
+        for (int b = 0; b < 48000 * 4 / 256; b++) {
+            dd_host(u, 1, (double)b * 256.0 / 48000.0 * 2.0, 120.0);
+            dd_render(u, l, r, 256);
+            float now = dd_lfo(u);
+            if (prev < 0.0f && now >= 0.0f) ups++;
+            prev = now;
+        }
+        printf("  LFO SYNC 1/4 @120: %d cycles in 4 s\n", ups);
+        CHECK(ups >= 7 && ups <= 9, "LFO SYNC: %d cycles in 4 s (8 expected)", ups);
+        dd_free(u);
+    }
+
     return fails ? 1 : 0;
 }

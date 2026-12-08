@@ -211,7 +211,7 @@ void Shell::settingsMenu(juce::Component *near)
     };
     juce::PopupMenu voice, timeM, midi, touch;
     for (int p : { P_VMODE, P_VOICES, P_PLAYBACK, P_DRIFT, P_VCM, P_HPF_MOD, P_PRESET_VOL }) add(voice, p);
-    for (int p : { P_LFO_DEPTH, P_LFO_MODE, P_PWM_MODE, P_ATK_MAX, P_DR_MAX }) add(timeM, p);
+    for (int p : { P_LFO_SYNC, P_LFO_DEPTH, P_LFO_MODE, P_PWM_MODE, P_ATK_MAX, P_DR_MAX }) add(timeM, p);
     for (int p : { P_BEND, P_MOD_DEST, P_MOD_POL, P_KB_WIDTH, P_RIB_RANGE, P_TUNE }) add(midi, p);
     for (int p : { P_TOUCH, P_SWELL_TIME, P_SWELL_DEPTH }) add(touch, p);
     m.addSectionHeader("SETTINGS");

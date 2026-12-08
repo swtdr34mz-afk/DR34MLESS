@@ -25,6 +25,8 @@ static const char *const POL[] = { "POSITIVE", "NEGATIVE" };
 static const char *const RIB[] = { "2", "5", "7", "12", "24" };
 static const char *const TOUCH[] = { "CHANNEL", "LAST NOTE", "SWELL", "MPE" };
 static const char *const ELAYER[] = { "I", "II", "I + II" };
+static const char *const LSYNC[] = { "OFF", "1/1", "1/2", "1/4", "1/8", "1/16", "1/2 T", "1/4 T", "1/8 T", "1/16 T",
+                                     "1/2 D", "1/4 D", "1/8 D" };
 static const char *const SPLIT[] = { "OFF", "0 OCT", "-1 OCT", "-2 OCT" };
 static const char *const SNOTE[] = {
     "C1", "C#1", "D1", "D#1", "E1", "F1", "F#1", "G1", "G#1", "A1", "A#1", "B1", "C2", "C#2", "D2", "D#2", "E2", "F2", "F#2", "G2", "G#2", "A2", "A#2", "B2", "C3", "C#3", "D3", "D#3", "E3", "F3", "F#3", "G3", "G#3", "A3", "A#3", "B3", "C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5", "C6" };
@@ -135,5 +137,6 @@ const dd_param_t DD_MASTER_PARAMS[DD_NPARAM - P_MASTER] = {
     M(P_SPLIT) = C("LOW SPLIT", SPLIT, 0),
     M(P_SPLIT_NOTE) = C("SPLIT POINT", SNOTE, 24),
     M(P_VCM) = S("VCM", 0.0f, "0", "100%"),
+    M(P_LFO_SYNC) = C("LFO SYNC", LSYNC, 0),
 #undef M
 };

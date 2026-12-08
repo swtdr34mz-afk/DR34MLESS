@@ -181,6 +181,10 @@ void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
     keyboardState.processNextMidiBuffer(midi, 0, n, true);
     sendParams(false);
     if (panicRequest.exchange(0)) dd_all_off(engine);
+    /* LFO SYNC: the host's tempo and transport */
+    if (auto *ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+            dd_host(engine, pos->getIsPlaying() ? 1 : 0, pos->getPpqPosition().orFallback(0.0), pos->getBpm().orFallback(120.0));
     {
         const juce::SpinLock::ScopedTryLockType ul(uiLock);
         if (ul.isLocked()) {

@@ -66,6 +66,8 @@ enum {
     P_SPLIT, P_SPLIT_NOTE,
     /* VCM (voice component modeling): every voice its own small, fixed deviations - 0: off (saved with the patch) */
     P_VCM,
+    /* LFO SYNC: the sub oscillator on the host's tempo (0: OFF, its SPEED slider) - added later, at the end */
+    P_LFO_SYNC,
     DD_NPARAM
 };
 #define P_MASTER P_COARSE
@@ -117,6 +119,8 @@ void dd_brightness(dd_t *u, float v);           /* CC 74, 0..1: moves the brilli
 void dd_sustain(dd_t *u, int on);
 void dd_all_off(dd_t *u);
 void dd_render(dd_t *u, float *l, float *r, int n);
+/* the host's transport at a block's start (LFO SYNC): its tempo, its position in quarter notes, whether it plays */
+void dd_host(dd_t *u, int playing, double ppq, double bpm);
 
 /* for the panel */
 #define DD_NVOICE 8

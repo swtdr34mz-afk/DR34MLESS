@@ -61,6 +61,7 @@ typedef struct {
 
 struct dd {
     float sr, isr;
+    int host_play; double host_ppq, host_bpm;   /* (LFO SYNC) */
     float p[DD_NPARAM];
     voice_t v[DD_NVOICE + 1];       /* the last: LOW SPLIT's voice */
     int sstack[8]; float sstack_vel[8]; int nsstack;   /* LOW SPLIT: the keys held below the split point */
@@ -408,6 +409,35 @@ void dd_all_off(dd_t *u)
 }
 
 /* ------------------------------------------------------------------------------- the sub osc --- */
+/* LFO SYNC: the beats (quarter notes) one cycle takes; 0 when not synced */
+static float lfo_beats(const dd_t *u)
+{
+    static const float B[13] = { 0.0f, 4.0f, 2.0f, 1.0f, 0.5f, 0.25f, 4.0f / 3.0f, 2.0f / 3.0f, 1.0f / 3.0f, 1.0f / 6.0f, 3.0f, 1.5f, 0.75f };
+    int s = ci(u, P_LFO_SYNC);
+    return s > 0 && s < 13 && u->host_bpm > 1.0 ? B[s] : 0.0f;
+}
+/* the sub oscillator's speed: SPEED (and pressure on it), or the host's tempo */
+static float lfo_hz(const dd_t *u, float at)
+{
+    float b = lfo_beats(u);
+    if (b > 0.0f)
+        return (float)(u->host_bpm / 60.0) / b;
+    return dc_lfo(u->p[P_LFO_SPEED]) * (1.0f + 2.5f * u->p[P_TR_SPEED] * at);
+}
+void dd_host(dd_t *u, int playing, double ppq, double bpm)
+{
+    u->host_bpm = bpm;
+    float b = lfo_beats(u);
+    if (playing && !u->host_play && b > 0.0f) {   /* the transport starts: every LFO to where the bar puts it */
+        double c = ppq / (double)b;
+        float ph = (float)(c - floor(c));
+        u->lfo_ph = ph;
+        for (int k = 0; k < DD_NVOICE + 1; k++) u->v[k].lfo_ph = ph;
+    }
+    u->host_play = playing;
+    u->host_ppq = ppq;
+}
+
 static float lfo_value(dd_t *u, float *ph, float *rnd, float hz, float dt)
 {
     *ph += hz * dt;
@@ -551,7 +581,7 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
         float pitch = gliss && porta > 0.0f ? roundf(v->pitch) : v->pitch;
         v->ipb *= expf(-dt / 0.09f);
         /* the sub oscillator */
-        float lhz = dc_lfo(u->p[P_LFO_SPEED]) * (1.0f + 2.5f * u->p[P_TR_SPEED] * at);
+        float lhz = lfo_hz(u, at);
         float lfo;
         if (ci(u, P_LFO_MODE) == 1) lfo = u->lfo_tab[pos / CTL];
         else lfo = lfo_value(u, &v->lfo_ph, &v->lfo_rand, lhz, dt);
@@ -654,7 +684,7 @@ void dd_render(dd_t *u, float *l, float *r, int n)
         /* the mono sub oscillator */
         float at_max = 0;
         for (int k = 0; k < NV_ALL; k++) if (u->v[k].active && u->v[k].at > at_max) at_max = u->v[k].at;
-        float lhz = dc_lfo(u->p[P_LFO_SPEED]) * (1.0f + 2.5f * u->p[P_TR_SPEED] * at_max);
+        float lhz = lfo_hz(u, at_max);
         for (int t = 0; t * CTL < m; t++) u->lfo_tab[t] = lfo_value(u, &u->lfo_ph, &u->lfo_rand, lhz, (float)CTL * u->isr);
         u->lfo_now = u->lfo_tab[0];
         for (int k = 0; k < NV_ALL; k++) if (u->v[k].active) render_voice(u, &u->v[k], u->mono, m);
