@@ -314,5 +314,32 @@ int main(int argc, char **argv)
         dd_free(u);
     }
 
+    /* MPE slide: CC 74 on a note's own channel brightens that note only; the note on another channel stays as it was */
+    {
+        const int n = SR / 2;
+        float *a1 = malloc(sizeof(float) * n), *a2 = malloc(sizeof(float) * n), *b1 = malloc(sizeof(float) * n), *b2 = malloc(sizeof(float) * n);
+        double other = 0, own = 0;
+        for (int pass = 0; pass < 2; pass++) {
+            dd_t *u = dd_new(SR); load(u, 0); dd_param(u, P_TOUCH, TM_MPE);
+            dd_note_on(u, 60, 0.8f, 2);
+            if (pass) dd_slide(u, 1, 1.0f);                 /* (another channel: must not touch note 60) */
+            dd_render(u, pass ? b1 : a1, pass ? b2 : a2, n);
+            dd_free(u);
+        }
+        for (int i = 0; i < n; i++) other += fabs((double)a1[i] - b1[i]);
+        for (int pass = 0; pass < 2; pass++) {
+            dd_t *u = dd_new(SR); load(u, 0); dd_param(u, P_TOUCH, TM_MPE);
+            dd_note_on(u, 60, 0.8f, 2);
+            dd_slide(u, 2, pass ? 1.0f : 0.0f);
+            dd_render(u, pass ? b1 : a1, pass ? b2 : a2, n);
+            dd_free(u);
+        }
+        for (int i = 0; i < n; i++) own += fabs((double)a1[i] - b1[i]);
+        printf("  MPE slide: own channel %.3f, other channel %.6f\n", own, other);
+        CHECK(other < 1e-6, "MPE slide on another channel changed the note (%.6f)", other);
+        CHECK(own > 1.0, "MPE slide on the note's own channel did nothing (%.3f)", own);
+        free(a1); free(a2); free(b1); free(b2);
+    }
+
     return fails ? 1 : 0;
 }

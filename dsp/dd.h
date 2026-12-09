@@ -115,6 +115,7 @@ void dd_poly_pressure(dd_t *u, int note, float v);
 void dd_channel_pressure(dd_t *u, int channel, float v);
 void dd_bend(dd_t *u, int channel, float v);    /* -1..1 (MPE: a note's own channel bends that note) */
 void dd_modwheel(dd_t *u, float v);
+void dd_slide(dd_t *u, int channel, float v);    /* CC 74 with its channel: MPE: that note's slide; else as dd_brightness */
 void dd_brightness(dd_t *u, float v);           /* CC 74, 0..1: moves the brilliance around the sliders (0.5: none) */
 void dd_sustain(dd_t *u, int on);
 void dd_all_off(dd_t *u);

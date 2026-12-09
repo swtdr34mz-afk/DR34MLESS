@@ -167,7 +167,7 @@ void DdProcessor::handleMidi(const juce::MidiMessage &m)
         int cc = m.getControllerNumber(), v = m.getControllerValue();
         if (cc == 1) dd_modwheel(engine, (float)v / 127.0f);
         else if (cc == 64) dd_sustain(engine, v >= 64);
-        else if (cc == 74) dd_brightness(engine, (float)v / 127.0f);   /* (around the brilliance sliders: never holds them) */
+        else if (cc == 74) dd_slide(engine, ch, (float)v / 127.0f);   /* (around the brilliance sliders: never holds them) */
         else if (cc == 120 || cc == 123) dd_all_off(engine);
     } else if (m.isAllNotesOff()) dd_all_off(engine);
 }
