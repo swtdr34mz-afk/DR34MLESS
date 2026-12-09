@@ -716,6 +716,7 @@ void PanelView::paintFace(juce::Graphics &g)
     g.setColour(Colour(0x30ffffff)); g.drawLine(CHEEK, 1.0f, Shell::W - CHEEK, 1.0f, 1.2f);
     g.setColour(Colour(0xa0000000)); g.drawLine(CHEEK, Shell::H - 1.0f, Shell::W - CHEEK, Shell::H - 1.0f, 2.0f);
     /* the rails, standing a little proud: their shadow on the panel */
+    g.setOpacity(1.0f);   /* (an image takes the last colour's alpha: the part must not be see-through) */
     g.drawImage(*woodImg[0], juce::Rectangle<float>(0, 0, CHEEK, (float)Shell::H), juce::RectanglePlacement::stretchToFit);
     g.drawImage(*woodImg[1], juce::Rectangle<float>(Shell::W - CHEEK, 0, CHEEK, (float)Shell::H), juce::RectanglePlacement::stretchToFit);
     {
@@ -930,6 +931,7 @@ void PanelView::paintFace(juce::Graphics &g)
                 float r1 = R + (major ? 7.0f : 4.0f);
                 g.drawLine(cx + std::sin(a) * R, cy - std::cos(a) * R, cx + std::sin(a) * r1, cy - std::cos(a) * r1, major ? 1.4f : 1.0f);
             }
+            g.setOpacity(1.0f);   /* (an image takes the last colour's alpha: the part must not be see-through) */
             g.drawImage(dd_art::knob(d, 0xD0D0u, faceScale), juce::Rectangle<float>(cx - size * 0.5f, cy - size * 0.5f, size, size), juce::RectanglePlacement::stretchToFit);
         }
     dd_art::jack(g, { 386, 940 }, 17.0f);

@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: knobs and caps are fully solid - nothing shows through them anymore.
 
 ## 2.1.0
 - New: DR34MLESS for the MPC - the same engine on 11 touch pages of sliders (both layers, master, touch, sub oscillator, effects, SPACE, voices and the menu), all 44 factory sounds as MPC programs, the Q-Links on every page
