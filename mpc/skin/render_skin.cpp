@@ -101,8 +101,7 @@ std::vector<Page> pages()
         { "SUB OSC", 3, 0, {
             { "SUB OSCILLATOR", C_IVORY, { { P_LFO_WAVE, SLIDER, "FUNCTION", CAP_IVORY }, { P_LFO_SPEED, SLIDER, "SPEED", CAP_IVORY },
                                            { P_LFO_VCO, SLIDER, "VCO", CAP_STEEL }, { P_LFO_VCF, SLIDER, "VCF", CAP_STEEL },
-                                           { P_LFO_VCA, SLIDER, "VCA", CAP_STEEL }, { P_LFO_SYNC, CYCLE, "SYNC" },
-                                           { P_LFO_DEPTH, RADIO, "DEPTH" }, { P_LFO_MODE, RADIO, "MODE" } } },
+                                           { P_LFO_VCA, SLIDER, "VCA", CAP_STEEL }, { P_LFO_SYNC, CYCLE, "SYNC" } } },
             { "WHEELS", C_IVORY, { { P_MOD_DEST, CYCLE, "MOD WHEEL" }, { P_MOD_POL, RADIO, "POLARITY" }, { P_BEND, CYCLE, "BEND" },
                                    { P_RIB_RANGE, CYCLE, "RIBBON" } } } },
           { { P_LFO_SPEED, P_LFO_VCO, P_LFO_VCF, P_LFO_VCA }, { P_LFO_WAVE, -1, -1, -1 } } },
@@ -128,6 +127,7 @@ std::vector<Page> pages()
         { "MENU", 5, 1, {
             { "ENVELOPES", C_IVORY, { { P_ATK_MAX, CYCLE, "ATTACK MAX" }, { P_DR_MAX, CYCLE, "DEC/REL MAX" } } },
             { "FILTER / PWM", C_IVORY, { { P_HPF_MOD, RADIO, "HPF ENVELOPE" }, { P_PWM_MODE, RADIO, "PWM LFOS" } } },
+            { "SUB OSC", C_IVORY, { { P_LFO_DEPTH, RADIO, "DEPTH" }, { P_LFO_MODE, RADIO, "MODE" } } },
             { "KEYBOARD", C_IVORY, { { P_PRESET_VOL, SLIDER, "PRESET VOL", CAP_STEEL }, { P_KB_WIDTH, CYCLE, "TRACKING" } } } },
           { { P_PRESET_VOL, -1, -1, -1 } } },
     };
@@ -143,9 +143,10 @@ juce::String vtext(int p) { return p < 0 ? juce::String() : ddValueText(p, V[p])
 juce::uint32 seedOf(int p, int salt) { return (juce::uint32)(p * 2654435761u) ^ (juce::uint32)(salt * 40503u); }
 
 /* ------------------------------------------------------------------------------- the geometry --- */
-constexpr float TRACK_Y = 60.0f, TRACK = 244.0f, INSET = 8.0f;   /* a slider's slot */
+constexpr float TRACK_Y = 70.0f, TRACK = 248.0f, INSET = 8.0f;   /* a slider's slot */
 constexpr float CAPK = 0.94f;            /* the caps a little smaller than the panel's: they sit closer here */
-constexpr float COL = 56.0f, DETENT_W = 44.0f, BCOL = 92.0f, CELL_H = 44.0f;
+constexpr float COL = 56.0f, DETENT_W = 44.0f, BCOL = 100.0f, CELL_H = 48.0f;   /* a key: ~10 mm on a 7" screen */
+constexpr float GROUP_GAP = 14.0f, GROUP_LABEL = 16.0f;
 inline bool detentNames(int p) { int n = nchoices(p); return n > 0 && n <= 8; }
 
 float capY(int p)                        /* the cap's centre for the value drawn */
@@ -208,25 +209,33 @@ Layout layout(const Page &pg)
             cx += cw + (detentNames(c.p) ? DETENT_W * grow : 0.0f);
         }
         /* the keys: a column at the section's right, a cell each (a choice of up to four: a key each) */
-        float by = TRACK_Y - 26.0f, bw = BCOL * grow - 6.0f, bx = x + w - 8.0f * grow - bw;
-        if (bt.size() && bt.size() == s.c.size()) bx = x + (w - bw) * 0.5f;   /* (keys only: in the middle) */
+        float bw = BCOL * grow - 8.0f, bx = x + w - 10.0f * grow - bw;
+        if (bt.size() == s.c.size()) bx = x + (w - bw) * 0.5f;   /* (keys only: in the middle) */
+        else bx = (cx + x + w - bw) * 0.5f;                       /* (else between the last slider and the edge) */
+        /* the keys' block in the middle of the slots' height (keys only: of the plate's), an even pitch, a gap and a
+         * small name over each choice's group; smaller only when it would not fit */
         int cells = 0;
-        float labels = 0;
-        for (auto *c : bt) {
+        float extra = 0;
+        for (size_t i = 0; i < bt.size(); i++) {
+            auto *c = bt[i];
             cells += c->k == RADIO && nchoices(c->p) <= 4 ? nchoices(c->p) : 1;
-            if (c->k == RADIO && juce::String(c->label).isNotEmpty()) labels += 14.0f;
+            if (c->k == RADIO && juce::String(c->label).isNotEmpty()) extra += GROUP_LABEL;
+            if (i) extra += GROUP_GAP;
         }
-        float pitch = juce::jmin(CELL_H + 4.0f, (pbot - 12.0f - by - labels - 6.0f * (float)bt.size()) / (float)juce::jmax(1, cells));
+        const bool keysOnly = bt.size() == s.c.size();
+        const float top = keysOnly ? ptop + 34.0f : TRACK_Y - 6.0f, bottom = keysOnly ? pbot - 14.0f : TRACK_Y + TRACK + 6.0f;
+        float pitch = juce::jmin(CELL_H + 8.0f, (bottom - top - extra) / (float)juce::jmax(1, cells));
+        float by = top + (bottom - top - (pitch * (float)cells + extra)) * 0.5f;
         bool firstGroup = true;
         for (auto *c : bt) {
-            if (!firstGroup) by += 6.0f;  /* (a little air between the groups) */
+            if (!firstGroup) by += GROUP_GAP;
             firstGroup = false;
             if (c->k == RADIO && nchoices(c->p) <= 4) {
-                if (juce::String(c->label).isNotEmpty()) { L.texts.push_back({ { bx, by - 2.0f, bw, 14.0f }, c->label }); by += 14.0f; }
+                if (juce::String(c->label).isNotEmpty()) { L.texts.push_back({ { bx, by, bw, GROUP_LABEL - 3.0f }, c->label }); by += GROUP_LABEL; }
                 for (int k = 0; k < nchoices(c->p); k++) {
                     Item it{ Item::IRADIO, c->p, k };
                     it.label = info(c->p)->choice[k]; it.acc = s.acc;
-                    it.r = { bx, by, bw, pitch - 4.0f };
+                    it.r = { bx, by, bw, pitch - 8.0f };
                     L.items.push_back(it);
                     by += pitch;
                 }
@@ -234,7 +243,7 @@ Layout layout(const Page &pg)
             }
             Item it{ c->k == TOGGLE ? Item::ITOGGLE : c->k == PRESS ? Item::IPRESS : Item::ICYCLE, c->p };
             it.label = c->label; it.acc = s.acc;
-            it.r = { bx, by, bw, pitch - 4.0f };
+            it.r = { bx, by, bw, pitch - 8.0f };
             L.items.push_back(it);
             by += pitch;
         }
@@ -279,10 +288,10 @@ void drawKey(juce::Graphics &g, Rectangle<float> r, bool on, const juce::String 
         led(g, { k.getX() + 13.0f, k.getCentreY() }, 3.4f, acc, on ? 1.0f : 0.0f);
     }
     auto t = k.withTrimmedLeft(22.0f).reduced(3.0f, 0.0f);
-    if (value.isEmpty()) print(g, label, t, 13.5f, on ? C_PRINT : C_PRINT.withAlpha(0.78f));
+    if (value.isEmpty()) print(g, label, t, 15.0f, on ? C_PRINT : C_PRINT.withAlpha(0.78f));
     else {
-        print(g, label, t.withHeight(t.getHeight() * 0.48f).translated(0, 2.0f), 11.0f, C_PRINT.withAlpha(0.7f));
-        print(g, value, t.withTrimmedTop(t.getHeight() * 0.46f).translated(0, -1.0f), 14.0f, C_READ);
+        print(g, label, t.withHeight(t.getHeight() * 0.48f).translated(0, 2.0f), 11.5f, C_PRINT.withAlpha(0.72f));
+        print(g, value, t.withTrimmedTop(t.getHeight() * 0.46f).translated(0, -1.0f), 15.5f, C_READ);
     }
 }
 
@@ -355,7 +364,7 @@ void drawBackground(juce::Graphics &g, const Layout &L, const juce::Image &tag, 
         float cw = COL * L.grow - 2.0f;
         print(g, it.label, { it.cx - cw * 0.5f, ny, cw, 16.0f }, 13.0f);
     }
-    for (auto &t : L.texts) print(g, t.s, t.r, 11.0f, C_PRINT.withAlpha(0.75f));
+    for (auto &t : L.texts) print(g, t.s, t.r, 11.5f, C_PRINT.withAlpha(0.72f));
     /* the bottom strip: the name in the layers' colours left, the maker's tag right */
     g.setColour(C_AMBER); g.fillRect(14.0f, H - 17.0f, 3.0f, 12.0f);
     g.setColour(C_CYAN); g.fillRect(19.0f, H - 17.0f, 3.0f, 12.0f);

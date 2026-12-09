@@ -20,9 +20,9 @@ dieselbe Funktionstaste öffnet deren zweite Seite.
 | 1 | **LAYER I**: VCO (Speed, PWM, PW, Noise, Square, Saw), VCF (HPF, Res H, LPF, Res L, IL, AL, A, D, R) | **I VCA**: VCF Level, Sine, ADSR, Level; INITIAL und AFTER (Brilliance, Level) |
 | 2 | **LAYER II**: dasselbe für Layer II | **II VCA** |
 | 3 | **MASTER**: Pitch (Coarse, Fine, Detune II, Feet I/II), Mix I/II, Bril., Reso., Volume, Porta / Sustain | **TOUCH**: Touch Response, Keyboard Control, Swell, Pressure from |
-| 4 | **SUB OSC**: Function, Speed, VCO, VCF, VCA, Sync, Depth, Mode; Mod Wheel, Polarity, Bend, Ribbon | – |
+| 4 | **SUB OSC**: Function, Speed, VCO, VCF, VCA, Sync; Mod Wheel, Polarity, Bend, Ribbon | – |
 | 5 | **FX**: Ring Mod, Chorus, Tremolo | **SPACE**: Pre-Delay, Size, Decay, Damping, Mix |
-| 6 | **VOICES**: Poly/Mono/Unison, Stimmen, Drift, VCM, LOW SPLIT (Oktave, Punkt), Master Tune, INIT | **MENU**: Hüllkurven-Zeiten, HPF-Hüllkurve, PWM-LFOs, Preset Volume, Tracking |
+| 6 | **VOICES**: Poly/Mono/Unison, Stimmen, Drift, VCM, LOW SPLIT (Oktave, Punkt), Master Tune, INIT | **MENU**: Hüllkurven-Zeiten, HPF-Hüllkurve, PWM-LFOs, Sub-Osc Depth und Mode, Preset Volume, Tracking |
 
 Schieber: ziehen oder mit dem Q-Link drehen; Doppeltipp öffnet das große Werte-Fenster (bei Auswahlen die Liste).
 Tasten: antippen. Die Q-Links drehen auf jeder Seite bis zu vier Gruppen, die obere Q-Link-Reihe die erste. Im
