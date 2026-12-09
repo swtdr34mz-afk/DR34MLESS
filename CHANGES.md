@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.0.3
 - MPE: slide (CC 74 on a note's own channel) now brightens that note alone, like its own bend and pressure
 
 ## 2.0.2
