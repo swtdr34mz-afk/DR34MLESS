@@ -1,0 +1,17 @@
+{
+  "name": "DR34MLESS",
+  "manufacturer": "swtdr34mz",
+  "version": "2.0.3",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "Dr3m",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/dr34mless-arm32.so",
+  "file64": "VST/dr34mless-arm64.so",
+  "description": "DR34MLESS: an 8-voice dual-layer polysynth in the manner of the great polysynths of the late seventies. Two complete layers a voice, each with square (PWM), saw, sine and noise, a high-pass and a low-pass in series with the IL/AL envelope, an ADSR and touch; the sub oscillator, ring modulator, chorus, tremolo, a long dark hall (SPACE), VCM and a low split. The same engine as the DR34MLESS VST3.",
+  "author": "swtdr34mz",
+  "url": "https://github.com/swtdr34mz-afk/DR34MLESS",
+  "license": "MPL-2.0"
+}
