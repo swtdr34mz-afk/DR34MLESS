@@ -52,6 +52,7 @@ typedef struct {
     float uni;                      /* unison: its offset (semitones) */
     float lfo_ph, lfo_rand, lfo_prev_ph;
     float bend;                     /* MPE: its own */
+    float slide;                    /* MPE: its own CC 74 (0.5: none) */
     int held;                       /* key up while the pedal is down: still sounding */
     float rel_override;             /* the release with the pedal down (s; 0: its own) */
     float fast_release;             /* SUSTAIN II: cut */
@@ -70,6 +71,7 @@ struct dd {
     int stack[16]; int nstack;      /* mono / unison: the held keys, newest last */
     float stack_vel[16]; int stack_ch[16];
     float bend, mw, cc74, chan_at;
+    float ch_cc74[16];              /* MPE: each channel's last CC 74 (a note takes its channel's on the way in) */
     int sustain;
     float lfo_ph, lfo_rand;         /* (mono LFO) */
     float lfo_now, lfo_tab[MAXBLOCK / CTL + 1];
@@ -130,6 +132,7 @@ dd_t *dd_new(float sr)
             u->v[k].L[l].ph = frand(&u->rng);
         }
     u->cc74 = 0.5f;
+    for (int c = 0; c < 16; c++) u->ch_cc74[c] = 0.5f;
     u->vcm_amt = -1.0f;
     vcm_update(u);
     dd_set_rate(u, sr);
@@ -210,6 +213,7 @@ static void start_voice(dd_t *u, voice_t *v, int note, float vel, int ch, float 
     v->target = target;
     v->note = note; v->ch = ch; v->vel = vel; v->gate = 1;
     v->at = v->at_to = 0; v->swell_t = 0; v->bend = 0;
+    v->slide = u->ch_cc74[ch & 15];
     v->uni = uni;
     v->ipb = -3.0f * u->p[P_TR_PBEND] * vel;
     v->age = ++u->clock;
@@ -384,6 +388,16 @@ void dd_bend(dd_t *u, int ch, float val)
 }
 void dd_modwheel(dd_t *u, float v) { u->mw = clampf(v, 0, 1); }
 void dd_brightness(dd_t *u, float v) { u->cc74 = clampf(v, 0, 1); }
+void dd_slide(dd_t *u, int ch, float val)
+{
+    val = clampf(val, 0, 1);
+    if (ci(u, P_TOUCH) == TM_MPE && ch > 0 && ch < 16) {   /* (a note's own channel: that note's brilliance only) */
+        u->ch_cc74[ch] = val;
+        for (int k = 0; k < DD_NVOICE; k++) if (u->v[k].active && u->v[k].ch == ch) u->v[k].slide = val;
+        return;
+    }
+    u->cc74 = val;
+}
 void dd_sustain(dd_t *u, int on)
 {
     u->sustain = on;
@@ -591,7 +605,8 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
         float wah = lfo * vcf_max * (lvcf * lvcf + u->p[P_TR_VCF] * u->p[P_TR_VCF] * at);
         float trem = 1.0f - lvca * vca_max * 0.5f * (1.0f - lfo);
         /* the brilliance shared by both layers: BRIL., the keyboard, the wheel, CC 74 */
-        float bril = dc_bip(u->p[P_BRIL]) * 3.0f + mw_bril * 3.0f + (u->cc74 - 0.5f) * 6.0f;
+        const float c74 = ci(u, P_TOUCH) == TM_MPE && v->ch != 0 ? v->slide : u->cc74;
+        float bril = dc_bip(u->p[P_BRIL]) * 3.0f + mw_bril * 3.0f + (c74 - 0.5f) * 6.0f;
         bril += kbpos < 0 ? -kbpos * dc_bip(u->p[P_KB_BLO]) * 3.0f : kbpos * dc_bip(u->p[P_KB_BHI]) * 3.0f;
         float kbdb = kbpos < 0 ? -kbpos * dc_bip(u->p[P_KB_LLO]) * 12.0f : kbpos * dc_bip(u->p[P_KB_LHI]) * 12.0f;
         float kbgain = powf(10.0f, kbdb / 20.0f);
