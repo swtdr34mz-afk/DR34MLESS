@@ -121,7 +121,7 @@ static void vcm_update(dd_t *u)
 /* ------------------------------------------------------------------------------------ set up --- */
 dd_t *dd_new(float sr)
 {
-    dd_t *u = calloc(1, sizeof *u);
+    dd_t *u = (dd_t *)calloc(1, sizeof *u);
     if (!u) return 0;
     u->rng = 0x5eed1234u;
     for (int i = 0; i < DD_NPARAM; i++) u->p[i] = dd_param_info(i)->def;

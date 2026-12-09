@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New: DR34MLESS for the MPC - the same engine on 11 touch pages of sliders (both layers, master, touch, sub oscillator, effects, SPACE, voices and the menu), all 44 factory sounds as MPC programs, the Q-Links on every page
 
 ## 2.0.3
 - MPE: slide (CC 74 on a note's own channel) now brightens that note alone, like its own bend and pressure

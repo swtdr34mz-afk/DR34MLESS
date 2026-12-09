@@ -28,22 +28,22 @@ int dd_fx_init(dd_fx_t *f, float sr)
     f->sr = sr;
     float k = sr / 44100.0f;
     f->chn = (int)(CH_MAX_S * sr) + 4;
-    f->chb = calloc((size_t)f->chn * 2, sizeof(float));
+    f->chb = (float *)calloc((size_t)f->chn * 2, sizeof(float));
     f->pren = (int)(PRE_MAX_S * sr) + 4;
-    f->pre = calloc((size_t)f->pren, sizeof(float));
+    f->pre = (float *)calloc((size_t)f->pren, sizeof(float));
     int ok = f->chb && f->pre;
     for (int i = 0; i < 4; i++) {
         f->apn[i] = (int)(AP_LEN[i] * k) + 1;
-        f->ap[i] = calloc((size_t)f->apn[i], sizeof(float));
+        f->ap[i] = (float *)calloc((size_t)f->apn[i], sizeof(float));
         ok = ok && f->ap[i];
     }
     for (int i = 0; i < FX_NL; i++) {
         f->dln[i] = (int)(DL_MS[i] * 0.001f * sr * SIZE_TOP) + 64;
-        f->dl[i] = calloc((size_t)f->dln[i], sizeof(float));
+        f->dl[i] = (float *)calloc((size_t)f->dln[i], sizeof(float));
         ok = ok && f->dl[i];
         f->mod_ph[i] = (float)i * 0.71f;
         f->lapn[i] = (int)(LAP_LEN[i] * k) + 1;
-        f->lap[i] = calloc((size_t)f->lapn[i], sizeof(float));
+        f->lap[i] = (float *)calloc((size_t)f->lapn[i], sizeof(float));
         ok = ok && f->lap[i];
     }
     if (!ok) { dd_fx_free(f); return 0; }
