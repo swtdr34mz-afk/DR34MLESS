@@ -75,17 +75,16 @@ int main()
         check(proc.currentPatch() == u && proc.currentName() == "MY PAD", "a DAW preset of a user patch: its name");
         tmp.deleteRecursively();
     }
-    /* 2.0: a project saved before (no "bank") keeps its patch - the numbers moved up by the SIGNATURE patches */
+    /* 3: a project saved before the factory became INIT + 3 keeps its sound and its name */
     {
         DdProcessor proc;
-        proc.loadPatch(DD_PRESET_INIT + 3);
         juce::MemoryBlock st; proc.getStateInformation(st);
         std::unique_ptr<juce::XmlElement> x(juce::AudioProcessor::getXmlFromBinary(st.getData(), (int)st.getSize()));
-        x->removeAttribute("bank"); x->setAttribute("program", 3); x->setAttribute("hostProgram", 3);
+        x->setAttribute("bank", 2); x->setAttribute("program", 13); x->setAttribute("patchName", "LAST TRAIN NORTH");
         juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary(*x, old);
         DdProcessor p2; p2.setStateInformation(old.getData(), (int)old.getSize());
-        check(p2.currentPatch() == DD_PRESET_INIT + 3 && p2.getCurrentProgram() == DD_PRESET_INIT + 3, "a project from before 2.0: the same patch");
-        DdProcessor p3; check(p3.currentPatch() == 0 && juce::String(DD_PRESETS[0].category) == "SIGNATURE", "a new instance: the first SIGNATURE patch");
+        check(p2.getCurrentProgram() == 0 && p2.currentName() == "LAST TRAIN NORTH", "a project from before: its name, the program list's start");
+        DdProcessor p3; check(p3.currentPatch() == 0 && juce::String(DD_PRESETS[0].name) == "INIT PATCH", "a new instance: the INIT PATCH");
     }
     /* PHONE LINK: on, the page and the controls answer, a control set from the phone reaches the sound */
     {

@@ -21,7 +21,7 @@
 #include <vector>
 
 namespace {
-constexpr int INITP = 10;              /* the INIT program (dsp/presets.c DD_PRESET_INIT) */
+constexpr int INITP = 0;               /* the INIT PATCH (the factory's first) */
 VstTimeInfo ti;
 int automated = 0;                       /* the parameters the plugin told the host of (audioMasterAutomate) */
 VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *ptr, float)
@@ -139,6 +139,19 @@ double rms(const std::vector<float> &s, int a, int b)
     for (int i = 2 * a; i < 2 * b; i++)
         x += (double)s[i] * s[i];
     return std::sqrt(x / std::max(1, 2 * (b - a)));
+}
+/* the zero crossings of the left channel, low-passed (about 400 Hz): an octave down halves them */
+int crossings(const std::vector<float> &s, int a, int b)
+{
+    double y = 0, last = 0;
+    int n = 0;
+    for (int i = 0; i < b; i++) {
+        y += 0.055 * ((double)s[2 * i] - y);
+        if (i > a && ((y >= 0) != (last >= 0)))
+            n++;
+        last = y;
+    }
+    return n;
 }
 bool finite(const std::vector<float> &s)
 {
@@ -306,7 +319,7 @@ int main(int argc, char **argv)
         q.d(effSetSampleRate, 0, 0, nullptr, 44100.0f);
         q.d(effSetBlockSize, 0, 512);
         q.d(effOpen);
-        q.d(effSetProgram, 0, 2);
+        q.d(effSetProgram, 0, 6);
         prepare(q, 512);
         auto out = render(q, LEN, phrase(LEN), blocks);
         q.d(effMainsChanged, 0, 0);
@@ -367,7 +380,7 @@ int main(int argc, char **argv)
     /* INIT: a press gives the INIT patch (its I LPF), the host told, and INIT is off again */
     {
         int lpf = param(p, "I LPF"), ini = param(p, "Init");
-        p.d(effSetProgram, 0, 2);
+        p.d(effSetProgram, 0, 6);
         p.e->setParameter(p.e, lpf, 0.05f);
         automated = 0;
         p.e->setParameter(p.e, ini, 1.0f);
@@ -378,19 +391,23 @@ int main(int argc, char **argv)
         render(p, 44100 * 3, {{0, 0xB0, 120, 0}}, {128});
     }
 
-    /* LOW SPLIT (C3 to start): a note below the point plays one more voice, an octave down */
+    /* LOW SPLIT (C3 to start): a note below the point (C2: the point's C3 is MIDI 48 here) goes to its own voice, an octave down (its pitch, not its
+       level: the octave down can be quieter, as the keyboard scaling makes it) */
     {
         int ls = param(p, "Low Split"), pt = param(p, "Split Point");
         p.d(effSetProgram, 0, INITP);
-        auto plain = render(p, 44100, {{0, 0x90, 48, 100}}, {256});
+        auto plain = render(p, 44100, {{0, 0x90, 36, 100}}, {256});
         render(p, 44100 * 3, {{0, 0xB0, 120, 0}}, {256});
         p.e->setParameter(p.e, ls, 2.0f / 3.0f);        /* -1 OCT */
-        auto split = render(p, 44100, {{0, 0x90, 48, 100}}, {256});
+        auto split = render(p, 44100, {{0, 0x90, 36, 100}}, {256});
         render(p, 44100 * 3, {{0, 0xB0, 120, 0}}, {256});
         p.e->setParameter(p.e, ls, 0.0f);
         char b[32] = {};
         p.d(effGetParamDisplay, pt, 0, b);
-        check(rms(split, 4410, 44100) > rms(plain, 4410, 44100) * 1.1 && std::string(b) == "C3", "LOW SPLIT adds the low voice, its point C3");
+        int zs = crossings(split, 4410, 44100), zp = crossings(plain, 4410, 44100);
+        char m[96];
+        std::snprintf(m, sizeof m, "LOW SPLIT plays the low voice (an octave down: %d crossings against %d), its point C3", zs, zp);
+        check(zs > 0 && zs < zp * 3 / 4 && rms(split, 4410, 44100) > 1e-3 && std::string(b) == "C3", m);
     }
 
     /* SUSTAIN pedal: the notes stay while it is down, go when it is up */

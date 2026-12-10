@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "SwtdWelcome.h"
 #include <cmath>
 
 /* ------------------------------------------------------------------------------- parameters --- */
@@ -16,7 +17,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DdProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     std::vector<float> def((size_t)DD_NPARAM);
-    dd_preset_values(0, def.data());          /* (a new instance opens with the first SIGNATURE patch) */
+    dd_preset_values(0, def.data());          /* (a new instance opens with the INIT PATCH) */
     for (int i = 0; i < DD_NPARAM; i++) {
         const dd_param_t *d = dd_param_info(i);
         juce::ParameterID id{ paramId(i), 1 };
@@ -49,6 +50,7 @@ DdProcessor::DdProcessor()
     program = 0; hostProgram = 0; shownName = DD_PRESETS[0].name;
     uiScale.store(lastScale());
     uiView.store(lastView());
+    keepLegacyBank();
     loadUserPresets();
     setupRemote();
 }
@@ -261,11 +263,37 @@ juce::File DdProcessor::presetFolder()
     return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DR34MLESS").getChildFile("Patches");
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had the plugin before keeps the old bank,
+ * written once as their own into the Legacy folder (new players start without it). Their own are never touched. */
+void DdProcessor::keepLegacyBank()
+{
+    bool usedBefore = settingsFile().existsAsFile() || presetFolder().getParentDirectory().isDirectory();
+    if (!welcome::firstRun("DR34MLESS", usedBefore))
+        return;
+    auto folder = presetFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    std::vector<float> v((size_t)DD_NPARAM);
+    for (int k = 0; k < DD_NLEGACY; k++) {
+        dd_legacy_values(k, v.data());
+        juce::XmlElement xml("DR34MLESSPATCH");
+        xml.setAttribute("name", juce::String(DD_LEGACY[k].name));
+        xml.setAttribute("version", 1);
+        for (int i = 0; i < DD_NPARAM; i++) xml.setAttribute("p" + juce::String(i), (double)v[(size_t)i]);
+        auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(DD_LEGACY[k].name) + ".dd34");
+        if (!f.existsAsFile())
+            xml.writeTo(f);
+    }
+}
+
 void DdProcessor::loadUserPresets()
 {
     userPresets.clear();
     auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.dd34");
     files.sort();
+    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.dd34");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     std::vector<float> def((size_t)DD_NPARAM);
     dd_preset_values(DD_PRESET_INIT, def.data());
     for (auto &f : files)
@@ -313,7 +341,7 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
-    xml->setAttribute("bank", 2);   /* (2.0: the SIGNATURE patches in front) */
+    xml->setAttribute("bank", 3);   /* (2.0: the SIGNATURE patches in front; 3: the factory is INIT + 3, the old bank Legacy) */
     xml->setAttribute("hostProgram", hostProgram);
     xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
@@ -326,9 +354,15 @@ void DdProcessor::setStateInformation(const void *data, int size)
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     /* saved before 2.0 (no "bank"): the SIGNATURE patches came in front of the others since - their numbers move up */
-    const int shift = xml->getIntAttribute("bank", 1) < 2 ? DD_PRESETS_OLD_SHIFT : 0;
-    program = juce::jlimit(0, numPatches() - 1, xml->getIntAttribute("program", 1 - shift) + shift);
-    hostProgram = juce::jlimit(0, DD_NPRESETS - 1, xml->getIntAttribute("hostProgram", program < DD_NPRESETS ? program - shift : -shift) + shift);
+    const int bank = xml->getIntAttribute("bank", 1);
+    const int shift = bank < 2 ? DD_PRESETS_OLD_SHIFT : 0;
+    int saved = xml->getIntAttribute("program", 1 - shift) + shift;
+    /* saved before the factory became INIT + 3 (bank < 3): a factory patch is now in Legacy - its sound comes back with
+       the parameters below and its name with "patchName"; a user patch moves down to its new number */
+    if (bank < 3)
+        saved = saved < DD_NLEGACY ? 0 : saved - DD_NLEGACY + DD_NPRESETS;
+    program = juce::jlimit(0, numPatches() - 1, saved);
+    hostProgram = program < DD_NPRESETS ? program : 0;
     if (program < DD_NPRESETS) hostProgram = program;
     shownName = xml->getStringAttribute("patchName", patchName(program));
     /* a user patch: find it by its name (the folder may have changed since) */

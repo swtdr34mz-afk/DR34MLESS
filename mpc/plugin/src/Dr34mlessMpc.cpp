@@ -90,17 +90,17 @@ public:
         addParam(mpc::boolParam("init", "Init", false));
 
         /* the factory patches as the MPC's programs (the instrument's own settings as they start) */
-        for (int k = 0; k < DD_NPRESETS; k++) {
+        for (int k = 0; k < DD_NPRESETS + DD_NLEGACY; k++) {   /* the factory, then the old bank (the MPC keeps no folder) */
             float v[DD_NPARAM];
-            dd_preset_values(k, v);
+            if (k < DD_NPRESETS) dd_preset_values(k, v); else dd_legacy_values(k - DD_NPRESETS, v);
             std::vector<float> pv((size_t)kNumParams, 0.0f);
             for (int p = 0; p < DD_NPARAM; p++) pv[(size_t)mpcIndex(p)] = keptOnProgram(p) ? dd_param_info(p)->def : v[p];
-            addProgram(DD_PRESETS[k].name, pv);
+            addProgram(k < DD_NPRESETS ? DD_PRESETS[k].name : DD_LEGACY[k - DD_NPRESETS].name, pv);
         }
         engine = dd_new(44100.0f);       /* (the MPC's rate; made here, on the UI thread, never in process) */
         rate = 44100.0;
         for (int p = 0; p < DD_NPARAM; p++) sent[p] = -1.0f;
-        setProgram(0);                   /* a new instance: the first SIGNATURE patch */
+        setProgram(0);                   /* a new instance: the INIT PATCH */
     }
     ~Dr34mlessMpc() override { dd_free(engine); }
 

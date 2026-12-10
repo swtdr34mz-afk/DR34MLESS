@@ -17,6 +17,7 @@
 #include <thread>
 #include <atomic>
 #include "SectionZoom.h"
+#include "SwtdWelcome.h"
 
 juce::String ddValueText(int i, float v);
 
@@ -395,5 +396,6 @@ private:
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
     swtd::Tips tips { this, "dr34mless", kTips };
     swtd::HelpButton help { "dr34mless" };
+    std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DdEditor)
 };
