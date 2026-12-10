@@ -406,6 +406,21 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
         if (auto *k = dynamic_cast<dd_ui::Control *>(&c)) { int i = k->index(); if (i >= 0 && i < (int)proc.getParameters().size()) f.param = proc.param(i); f.label = k->label; }
         return f;
     });
+    if (welcome::pending("DR34MLESS")) {
+        welcome::Card::Info wi;
+        wi.plugin = "DR34MLESS";
+        wi.title = "DR34MLESS";
+        wi.glow = juce::Colour(0xff2fe3ff);
+        for (int i = 1; i < DD_NPRESETS && i <= 3; i++)
+            { juce::String n(DD_PRESETS[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<DdEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiScale.load(), proc.uiView.load()); }
@@ -415,6 +430,8 @@ void DdEditor::placeHelp() { help.placeBesidePhone(dd_ui::PanelView::phoneArea()
 
 void DdEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     placeHelp();
     float s = (float)getWidth() / (float)Shell::W;
     zoom.resized();   /* (the shell's scale, or the zoomed section's) */

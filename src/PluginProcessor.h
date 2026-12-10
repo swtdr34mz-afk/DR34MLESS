@@ -46,6 +46,7 @@ public:
     std::vector<UserPreset> userPresets;
     static juce::File presetFolder();
     void loadUserPresets();
+    void keepLegacyBank();
     int savePreset(const juce::String &name);
     /* the panel's patches: factory, then the user's */
     int numPatches() const { return DD_NPRESETS + (int)userPresets.size(); }

@@ -32,7 +32,7 @@ static void wav(const char *path, const float *l, const float *r, int n)
 static void load(dd_t *u, int preset)
 {
     float v[DD_NPARAM];
-    dd_preset_values(preset, v);
+    dd_legacy_values(preset, v);
     for (int i = 0; i < DD_NPARAM; i++) dd_param(u, i, v[i]);
 }
 
@@ -78,13 +78,14 @@ static int play(dd_t *u, float *l, float *r, int total)
 
 int main(int argc, char **argv)
 {
+    CHECK(DD_NPRESETS == 4, "factory: INIT + 3 SIGNATURE");
     int levels = argc > 1 && !strcmp(argv[1], "--levels");
     const int N = SR * 11;
     float *l = malloc(sizeof(float) * N), *r = malloc(sizeof(float) * N);
     char path[256];
     double cpu_total = 0;
     printf("%-16s %-16s %8s %8s\n", "patch", "category", "peak", "rms dB");
-    for (int p = 0; p < DD_NPRESETS; p++) {
+    for (int p = 0; p < DD_NLEGACY; p++) {
         dd_t *u = dd_new(SR);
         load(u, p);
         dd_param(u, P_TOUCH, TM_CHANNEL);
@@ -98,20 +99,20 @@ int main(int argc, char **argv)
             dd_t *w = dd_new(SR); load(w, p); dd_param(w, P_TOUCH, TM_CHANNEL); dd_param(w, P_VOLUME, 0.25f); dd_param(w, P_PRESET_VOL, 0.5f);
             play(w, l, r, N);
             stats_t z = stats(l, r, N);
-            printf("LEVEL \t%s\t%.2f\t%.4f\n", DD_PRESETS[p].name, 20 * log10f(z.rms * 9.0f + 1e-9f), z.peak * 9.0f);
+            printf("LEVEL \t%s\t%.2f\t%.4f\n", DD_LEGACY[p].name, 20 * log10f(z.rms * 9.0f + 1e-9f), z.peak * 9.0f);
             dd_free(w);
         }
-        printf("%-16s %-16s %8.3f %8.1f   (%.0f%% of real time)\n", DD_PRESETS[p].name, DD_PRESETS[p].category, s.peak,
+        printf("%-16s %-16s %8.3f %8.1f   (%.0f%% of real time)\n", DD_LEGACY[p].name, DD_LEGACY[p].category, s.peak,
                20 * log10f(s.rms + 1e-9f), cpu / 11.0 * 100);
-        CHECK(!s.nan, "%s: NaN", DD_PRESETS[p].name);
-        if (p > 0) CHECK(s.peak > 0.02f, "%s: (almost) silent: %.4f", DD_PRESETS[p].name, s.peak);
-        CHECK(s.peak < 0.995f, "%s: at full scale: %.3f", DD_PRESETS[p].name, s.peak);
-        snprintf(path, sizeof path, "out/%02d-%s.wav", p, DD_PRESETS[p].name);
+        CHECK(!s.nan, "%s: NaN", DD_LEGACY[p].name);
+        if (p > 0) CHECK(s.peak > 0.02f, "%s: (almost) silent: %.4f", DD_LEGACY[p].name, s.peak);
+        CHECK(s.peak < 0.995f, "%s: at full scale: %.3f", DD_LEGACY[p].name, s.peak);
+        snprintf(path, sizeof path, "out/%02d-%s.wav", p, DD_LEGACY[p].name);
         for (char *c = path + 4; *c; c++) if (*c == ' ' || *c == '/') *c = '_';
         wav(path, l, r, N);
         dd_free(u);
     }
-    printf("CPU: %.1f%% of one core (8-voice chords at %d Hz)\n", cpu_total / (11.0 * DD_NPRESETS) * 100, SR);
+    printf("CPU: %.1f%% of one core (8-voice chords at %d Hz)\n", cpu_total / (11.0 * DD_NLEGACY) * 100, SR);
 
     /* the filter envelope's shape: IL below, AL above, back to the slider (decay), down to IL (release) */
     {
@@ -160,12 +161,12 @@ int main(int argc, char **argv)
        with the same keys on the new patch alone, so a patch that rings on by design does not count */
     {
         static float hl[1024], hr[1024], hv[DD_NPARAM];
-        for (int k = 0; k < DD_NPRESETS; k++) {
-            int k2 = (k + 1) % DD_NPRESETS;
+        for (int k = 0; k < DD_NLEGACY; k++) {
+            int k2 = (k + 1) % DD_NLEGACY;
             double res[2];
             for (int pass = 0; pass < 2; pass++) {
                 dd_t *w = dd_new(SR);
-                dd_preset_values(pass ? k2 : k, hv);
+                dd_legacy_values(pass ? k2 : k, hv);
                 for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, hv[i]);
                 double s2 = 0;
                 int total = SR / 10 + (pass ? 0 : SR / 10) + SR / 20 + SR * 12 + SR / 10;
@@ -173,7 +174,7 @@ int main(int argc, char **argv)
                     if (step == 0) { int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; dd_render(w, hl, hr, m); M -= m; t += m; } continue; }
                     if (step == 1) { dd_note_on(w, 60, 0.8f, 0); dd_note_on(w, 64, 0.8f, 0); int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; dd_render(w, hl, hr, m); M -= m; t += m; } continue; }
                     if (step == 2) {
-                        if (!pass) { dd_preset_values(k2, hv); for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, hv[i]); }
+                        if (!pass) { dd_legacy_values(k2, hv); for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, hv[i]); }
                         int M = SR / 20; while (M > 0) { int m = M > 1024 ? 1024 : M; dd_render(w, hl, hr, m); M -= m; t += m; }
                         dd_note_off(w, 60, 0); dd_note_off(w, 64, 0);
                         continue;
@@ -205,7 +206,7 @@ int main(int argc, char **argv)
         static float fl[64], fr[64], pv[DD_NPARAM];
         for (int it = 0; it < 120; it++) {
             dd_t *w = dd_new(48000.0f);
-            dd_preset_values(it % DD_NPRESETS, pv);
+            dd_legacy_values(it % DD_NLEGACY, pv);
             for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, it >= 30 ? RNDV(i) : pv[i]);
             NOTE(48); NOTE(55); NOTE(60); NOTE(64);
             for (int b = 0; b < 48000 / 64; b++) {
@@ -235,7 +236,7 @@ int main(int argc, char **argv)
         const char *worstWhat = "";
         for (unsigned e = 0; e < sizeof evs / sizeof evs[0]; e++) {
             dd_t *w = dd_new(48000.0f);
-            dd_preset_values(DD_PRESET_INIT, pv);
+            dd_legacy_values(DD_PRESET_INIT, pv);
             pv[evs[e].p] = evs[e].from;
             for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, pv[i]);
             NOTE(48); NOTE(55); NOTE(60);
@@ -272,7 +273,7 @@ int main(int argc, char **argv)
         const float amt[3] = { 0.0f, 1.0f, 1.0f };
         for (int r = 0; r < 3; r++) {
             dd_t *w = dd_new(48000.0f);
-            dd_preset_values(DD_PRESET_INIT, pv);
+            dd_legacy_values(DD_PRESET_INIT, pv);
             pv[P_VCM] = amt[r];
             for (int i = 0; i < DD_NPARAM; i++) dd_param(w, i, pv[i]);
             for (int n = 48; n <= 72; n += 4) dd_note_on(w, n, 0.8f, 0);
