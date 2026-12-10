@@ -341,7 +341,7 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
-    xml->setAttribute("bank", 2);   /* (2.0: the SIGNATURE patches in front) */
+    xml->setAttribute("bank", 3);   /* (2.0: the SIGNATURE patches in front; 3: the factory is INIT + 3, the old bank Legacy) */
     xml->setAttribute("hostProgram", hostProgram);
     xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
@@ -354,9 +354,15 @@ void DdProcessor::setStateInformation(const void *data, int size)
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     /* saved before 2.0 (no "bank"): the SIGNATURE patches came in front of the others since - their numbers move up */
-    const int shift = xml->getIntAttribute("bank", 1) < 2 ? DD_PRESETS_OLD_SHIFT : 0;
-    program = juce::jlimit(0, numPatches() - 1, xml->getIntAttribute("program", 1 - shift) + shift);
-    hostProgram = juce::jlimit(0, DD_NPRESETS - 1, xml->getIntAttribute("hostProgram", program < DD_NPRESETS ? program - shift : -shift) + shift);
+    const int bank = xml->getIntAttribute("bank", 1);
+    const int shift = bank < 2 ? DD_PRESETS_OLD_SHIFT : 0;
+    int saved = xml->getIntAttribute("program", 1 - shift) + shift;
+    /* saved before the factory became INIT + 3 (bank < 3): a factory patch is now in Legacy - its sound comes back with
+       the parameters below and its name with "patchName"; a user patch moves down to its new number */
+    if (bank < 3)
+        saved = saved < DD_NLEGACY ? 0 : saved - DD_NLEGACY + DD_NPRESETS;
+    program = juce::jlimit(0, numPatches() - 1, saved);
+    hostProgram = program < DD_NPRESETS ? program : 0;
     if (program < DD_NPRESETS) hostProgram = program;
     shownName = xml->getStringAttribute("patchName", patchName(program));
     /* a user patch: find it by its name (the folder may have changed since) */

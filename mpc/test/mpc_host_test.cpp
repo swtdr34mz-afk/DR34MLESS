@@ -21,7 +21,7 @@
 #include <vector>
 
 namespace {
-constexpr int INITP = 10;              /* the INIT program (dsp/presets.c DD_PRESET_INIT) */
+constexpr int INITP = 0;               /* the INIT PATCH (the factory's first) */
 VstTimeInfo ti;
 int automated = 0;                       /* the parameters the plugin told the host of (audioMasterAutomate) */
 VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *ptr, float)
