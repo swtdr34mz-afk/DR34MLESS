@@ -5,6 +5,7 @@
 #include "PluginEditor.h"
 #include "SwtdWelcome.h"
 #include <cmath>
+#include "SwtdFolder.h"
 
 /* ------------------------------------------------------------------------------- parameters --- */
 juce::String ddValueText(int i, float v)
@@ -89,7 +90,7 @@ void DdProcessor::setupRemote()
 
 static juce::File settingsFile()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DR34MLESS").getChildFile("settings.xml");
+    return swtd::folder::of("DR34MLESS").getChildFile("settings.xml");
 }
 float DdProcessor::lastScale()
 {
@@ -280,7 +281,7 @@ const juce::String DdProcessor::getProgramName(int index)
 
 juce::File DdProcessor::presetFolder()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("DR34MLESS").getChildFile("Patches");
+    return swtd::folder::of("DR34MLESS").getChildFile("Patches");
 }
 
 /* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had the plugin before keeps the old bank,
