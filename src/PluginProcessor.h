@@ -82,6 +82,9 @@ public:
     std::atomic<int> scopeAt{0};
     std::atomic<int> voices{0};
     std::atomic<int> midiActivity{0};
+    std::atomic<bool> powerOn{true};           /* the panel's POWER switch: off, the synth is silent and computes nothing (saved with the project) */
+    float powerGain = 1.0f;                    /* (the fade when POWER is switched, no click) */
+    bool powerDark = false;
     std::atomic<bool> splitLearn{false};        /* SPLIT POINT pressed: the next key sets it */
 
 private:
