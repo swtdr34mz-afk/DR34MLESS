@@ -311,6 +311,7 @@ public:
     std::vector<Control *> controls;
     juce::String flash;                       /* (the control last moved: its name and value, in the bar) */
     juce::uint32 flashAt = 0;
+    juce::Rectangle<float> presetArea() const { return presetBox; }   /* (the "?" sits right under it) */
 private:
     Shell &shell;
     std::vector<std::unique_ptr<juce::Component>> owned;
