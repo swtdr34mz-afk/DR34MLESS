@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.2.2
 - Studio view: the "?" (manual, tooltips) now sits right under the preset window, like in the other synths, instead of on its own at the bottom
 
 ## 2.2.1
