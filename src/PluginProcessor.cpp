@@ -180,6 +180,15 @@ void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
     const juce::ScopedTryLock sl(stateLock);
     int n = buffer.getNumSamples();
     if (!sl.isLocked()) { buffer.clear(); return; }
+    /* POWER off: once the fade is done, silence - no notes, nothing computed */
+    const bool on = powerOn.load();
+    if (!on && powerGain <= 0.0f) {
+        if (!powerDark) { dd_all_off(engine); powerDark = true; }
+        { const juce::SpinLock::ScopedTryLockType ul(uiLock); if (ul.isLocked()) uiNotes.clear(); }
+        buffer.clear();
+        return;
+    }
+    powerDark = false;
     keyboardState.processNextMidiBuffer(midi, 0, n, true);
     sendParams(false);
     if (panicRequest.exchange(0)) dd_all_off(engine);
@@ -208,6 +217,16 @@ void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
     if (pos < n) dd_render(engine, l + pos, r + pos, n - pos);
     if (buffer.getNumChannels() == 1) for (int i = 0; i < n; i++) l[i] = 0.5f * (l[i] + r[i]);
     for (int c = 2; c < buffer.getNumChannels(); c++) buffer.clear(c, 0, n);
+    /* (POWER switched: a 20 ms fade, no click) */
+    if (!on || powerGain < 1.0f) {
+        const float step = 1.0f / (0.02f * (float)juce::jmax(8000.0, getSampleRate()));
+        float *rr = buffer.getNumChannels() > 1 ? r : nullptr;
+        for (int i = 0; i < n; i++) {
+            powerGain = on ? juce::jmin(1.0f, powerGain + step) : juce::jmax(0.0f, powerGain - step);
+            l[i] *= powerGain;
+            if (rr) rr[i] *= powerGain;
+        }
+    }
     {
         int at = scopeAt.load();
         for (int i = 0; i + 1 < n; i += 2) { scope[at] = 0.5f * (l[i] + r[i]); at = (at + 1) % SCOPE; }
@@ -346,6 +365,7 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
     xml->setAttribute("uiView", uiView.load());
+    xml->setAttribute("power", powerOn.load());
     copyXmlToBinary(*xml, dest);
 }
 
@@ -353,6 +373,7 @@ void DdProcessor::setStateInformation(const void *data, int size)
 {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
+    powerOn.store(xml->getBoolAttribute("power", true));
     /* saved before 2.0 (no "bank"): the SIGNATURE patches came in front of the others since - their numbers move up */
     const int bank = xml->getIntAttribute("bank", 1);
     const int shift = bank < 2 ? DD_PRESETS_OLD_SHIFT : 0;

@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The power switch works now: off, the synth goes silent with a short fade, the panel goes dark and it stops using CPU; saved with the project <!-- no-announce -->
 
 ## 2.2.2
 - Studio view: the "?" (manual, tooltips) now sits right under the preset window, like in the other synths, instead of on its own at the bottom
