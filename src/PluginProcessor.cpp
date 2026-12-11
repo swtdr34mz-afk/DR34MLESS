@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (DR34MLESS) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include "PluginEditor.h"
 #include "SwtdWelcome.h"
 #include <cmath>
@@ -289,11 +290,9 @@ void DdProcessor::keepLegacyBank()
 void DdProcessor::loadUserPresets()
 {
     userPresets.clear();
-    auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.dd34");
-    files.sort();
-    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.dd34");
-    old.sort();
-    files.addArray(old);   /* (the old bank after the player's own) */
+    userCategories.clear();
+    /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
+    auto files = swtd::presets::files(presetFolder(), "*.dd34");
     std::vector<float> def((size_t)DD_NPARAM);
     dd_preset_values(DD_PRESET_INIT, def.data());
     for (auto &f : files)
@@ -305,6 +304,7 @@ void DdProcessor::loadUserPresets()
             for (int i = 0; i < DD_NPARAM; i++)
                 u.v[(size_t)i] = juce::jlimit(0.0f, dd_param_max(i), (float)xml->getDoubleAttribute("p" + juce::String(i), def[(size_t)i]));
             userPresets.push_back(std::move(u));
+            userCategories.push_back(swtd::presets::categoryOf(f, presetFolder()));
         }
 }
 
