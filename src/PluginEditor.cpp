@@ -3,6 +3,7 @@
 /* What both views share: the fonts, the controls' common behaviour (the host's menu, gestures, both layers at once),
  * the window (its size kept), the patches (the list, stepping, WRITE), the settings menu. */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "BinaryData.h"
 #include "Art.h"
 #include <cmath>
@@ -170,8 +171,9 @@ void Shell::choosePatch(juce::Component *near)
     }
     if (!proc.userPresets.empty()) {
         juce::PopupMenu sub;
-        for (int i = 0; i < (int)proc.userPresets.size(); i++)
-            sub.addItem(DD_NPRESETS + i + 1, patchNumber(DD_NPRESETS + i) + "  " + proc.userPresets[(size_t)i].name, true, DD_NPRESETS + i == cur);
+        swtd::presets::addGrouped(sub, proc.userCategories, cur - DD_NPRESETS, [&](juce::PopupMenu &t, int i) {
+            t.addItem(DD_NPRESETS + i + 1, patchNumber(DD_NPRESETS + i) + "  " + proc.userPresets[(size_t)i].name, true, DD_NPRESETS + i == cur);
+        });
         m.addSubMenu("USER", sub);
     }
     juce::Component::SafePointer<Shell> self(this);
