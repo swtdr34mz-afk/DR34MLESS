@@ -396,6 +396,7 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
     setResizeLimits((int)(Shell::W * 0.35f), (int)(Shell::H * 0.35f), (int)(Shell::W * 1.3f), (int)(Shell::H * 1.3f));
     ready = true;
     setSize((int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s));
+    help.withManual(kManual, juce::String::fromUTF8("DR34MLESS"));
     addAndMakeVisible(help);
     help.withZoom();
     help.onChange = [this] { if (shell.onView) shell.onView(proc.uiView.load()); };   /* (Section zoom on / off: at once) */
