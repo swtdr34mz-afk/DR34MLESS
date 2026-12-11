@@ -59,7 +59,10 @@ juce_add_plugin(Dr34mless
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     LV2URI "https://github.com/swtdr34mz-afk/DR34MLESS"
-    MICROPHONE_PERMISSION_ENABLED FALSE)
+    MICROPHONE_PERMISSION_ENABLED FALSE
+    # the standalone's Audio/MIDI settings have a "Bluetooth MIDI" button; without this text macOS kills the app
+    BLUETOOTH_PERMISSION_ENABLED TRUE
+    BLUETOOTH_PERMISSION_TEXT "DR34MLESS uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
 set(DD_FONTS fonts/BarlowCondensed-SemiBold.ttf fonts/BarlowCondensed-Bold.ttf fonts/BarlowCondensed-Medium.ttf fonts/AnonymousPro-Bold.ttf res/swtdr34mz-tag.png)
 juce_add_binary_data(DDData SOURCES ${DD_FONTS})

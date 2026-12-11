@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Mac: the standalone app no longer crashes when you press "Bluetooth MIDI" in the Audio/MIDI settings - macOS now asks once for Bluetooth access and Bluetooth MIDI devices work <!-- no-announce -->
 
 ## 2.2.0
 - A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - MIDNIGHT OATH (pad), CHROME RAIN (poly) and VELVET ENGINE (bass). DR34MLESS is an instrument to learn, not a preset dispenser
