@@ -388,6 +388,7 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
         zoom.setPanelSize((float)Shell::W, (float)Shell::H);
         zoom.setSections(v == 0 && swtd::HelpSettings::zoom() ? shell.panel.zoomSections() : std::vector<szoom::Section>());
         if (getWidth() > 0) zoom.resized();
+        placeHelp();
     };
     shell.onView(proc.uiView.load());
     setResizable(true, true);
@@ -425,8 +426,18 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
 
 DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiScale.load(), proc.uiView.load()); }
 
-/* the "?": right beside the PHONE button, the same place in every plugin (and in both views) */
-void DdEditor::placeHelp() { help.placeBesidePhone(dd_ui::PanelView::phoneArea(), (float)Shell::W, (float)Shell::H); }
+/* the "?": on the panel right beside the PHONE button; on the studio's screen (no PHONE there) right under the
+   preset window, where the other synths have it - not alone at the bottom */
+void DdEditor::placeHelp()
+{
+    if (proc.uiView.load() == 1) {
+        auto b = shell.studio.presetArea();
+        float d = 26.0f;
+        help.place(b.getCentreX() / (float)Shell::W, (b.getBottom() + 4.0f + d * 0.5f) / (float)Shell::H, d / (float)Shell::W);
+        return;
+    }
+    help.placeBesidePhone(dd_ui::PanelView::phoneArea(), (float)Shell::W, (float)Shell::H);
+}
 
 void DdEditor::resized()
 {
