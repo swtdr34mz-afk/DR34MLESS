@@ -370,6 +370,8 @@ void Shell::startWrite(juce::Component *near)
 void Shell::timerCallback()
 {
     if (int p = watch.poll(proc); p >= 0) touched(p);
+    /* the host loaded a project after the window opened (FL Studio): show the view it saved, "?" included */
+    if ((view() == 1) != studio.isVisible()) setView(view());
     if (view() == 0) panel.tick(); else studio.tick();
 }
 
@@ -433,7 +435,7 @@ DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiS
    preset window, where the other synths have it - not alone at the bottom */
 void DdEditor::placeHelp()
 {
-    if (proc.uiView.load() == 1) {
+    if (shell.studio.isVisible()) {   /* (what is shown, not the stored view: they can differ for a moment) */
         auto b = shell.studio.presetArea();
         float d = 26.0f;
         help.place(b.getCentreX() / (float)Shell::W, (b.getBottom() + 4.0f + d * 0.5f) / (float)Shell::H, d / (float)Shell::W);
