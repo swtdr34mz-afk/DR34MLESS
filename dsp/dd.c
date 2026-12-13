@@ -81,6 +81,8 @@ struct dd {
     int fx_ok;
     float mono[MAXBLOCK];
     float level;
+    /* the output stage (as OBERBUERGERMEISTER's): low warmth, a guard against shrill highs, a limiter riding the gain */
+    float o_warm[2], o_warm_k, o_hf_lp[2][3], o_hf_e, o_hf_k, o_lim_g, o_lim_a, o_lim_k;
     int any_held_before;
     unsigned char kcount[16 * 128];   /* how often a key is down: a DAW may start a note again before ending it */
     unsigned kagain[16 * 128];   /* when it came again (the old note-off follows at once, in a DAW) */
@@ -96,6 +98,51 @@ static inline float frand(uint32_t *s)
 }
 static inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 static inline float soft(float x) { return x / (1.0f + fabsf(x) * 0.3f + x * x * 0.06f); }
+static inline float softp(float x)   /* a gentle tanh (Pade, flat at +-3) */
+{
+    if (x > 3.0f) return 1.0f;
+    if (x < -3.0f) return -1.0f;
+    float x2 = x * x;
+    return x * (27.0f + x2) / (27.0f + 9.0f * x2);
+}
+/* clean up to t, then a soft knee that never passes c */
+static inline float knee(float x, float t, float c)
+{
+    float a = fabsf(x);
+    if (a <= t) return x;
+    float r = c - t, y = t + r * softp((a - t) / r);
+    return x < 0 ? -y : y;
+}
+static inline float flush_dn(float x) { return fabsf(x) < 1e-15f ? 0.0f : x; }
+/* the output stage, one stereo sample (as OBERBUERGERMEISTER's): a little weight under 120 Hz, clean for chords; the
+ * highs (over about 6 kHz) turned down only when they alone are loud; a limiter that rides the gain (down in 0.8 ms,
+ * up over 150 ms) instead of shaping the wave - a big chord comes out quieter, never distorted, never past -3 dBFS */
+static void out_stage(struct dd *u, float *pl, float *pr)
+{
+    float lr[2] = {*pl, *pr}, lo[2];
+    for (int c = 0; c < 2; c++) {
+        u->o_warm[c] = flush_dn(u->o_warm[c] + (lr[c] - u->o_warm[c]) * u->o_warm_k);
+        lr[c] = knee(lr[c] + 0.22f * u->o_warm[c], 0.9f, 1.3f);
+        lo[c] = lr[c];
+        for (int k = 0; k < 3; k++) {
+            u->o_hf_lp[c][k] = flush_dn(u->o_hf_lp[c][k] + (lo[c] - u->o_hf_lp[c][k]) * u->o_hf_k);
+            lo[c] = u->o_hf_lp[c][k];
+        }
+    }
+    float hl = lr[0] - lo[0], hr = lr[1] - lo[1], a = fmaxf(fabsf(hl), fabsf(hr));
+    u->o_hf_e = a > u->o_hf_e ? u->o_hf_e + (a - u->o_hf_e) * 0.02f : flush_dn(u->o_hf_e * 0.9995f);
+    float cut = clampf((u->o_hf_e - 0.25f) * 2.5f, 0.0f, 0.85f);
+    lr[0] -= cut * hl; lr[1] -= cut * hr;
+    float pk = fmaxf(fabsf(lr[0]), fabsf(lr[1])), want = pk > 0.62f ? 0.62f / pk : 1.0f;
+    u->o_lim_g += (want - u->o_lim_g) * (want < u->o_lim_g ? u->o_lim_a : u->o_lim_k);
+    *pl = knee(lr[0] * u->o_lim_g, 0.67f, 0.708f);
+    *pr = knee(lr[1] * u->o_lim_g, 0.67f, 0.708f);
+    if (!isfinite(*pl) || !isfinite(*pr)) {
+        *pl = *pr = 0.0f;
+        memset(u->o_warm, 0, sizeof u->o_warm); memset(u->o_hf_lp, 0, sizeof u->o_hf_lp);
+        u->o_hf_e = 0.0f; u->o_lim_g = 1.0f;
+    }
+}
 static inline float limit(float x)
 {
     float a = fabsf(x);
@@ -152,6 +199,12 @@ void dd_set_rate(dd_t *u, float sr)
     if (u->fx_ok) dd_fx_free(&u->fx);
     u->fx_ok = dd_fx_init(&u->fx, sr);
     u->sr = sr; u->isr = 1.0f / sr;
+    u->o_warm_k = 1.0f - expf(-6.2831853f * 120.0f / sr);
+    u->o_hf_k = 1.0f - expf(-6.2831853f * 6000.0f / sr);
+    u->o_lim_k = 1.0f - expf(-1.0f / (0.15f * sr));
+    u->o_lim_a = 1.0f - expf(-1.0f / (0.0008f * sr));
+    memset(u->o_warm, 0, sizeof u->o_warm); memset(u->o_hf_lp, 0, sizeof u->o_hf_lp);
+    u->o_hf_e = 0.0f; u->o_lim_g = 1.0f;
     for (int k = 0; k < NV_ALL; k++) {
         voice_t *v = &u->v[k];
         v->active = v->gate = 0;
@@ -623,8 +676,8 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
             if (L->ast != ES_OFF) done = 0;
             /* the wandering */
             L->wander_t -= dt;
-            if (L->wander_t <= 0) { L->wander_to = frand(&u->rng) * 2 - 1; L->wander_t = 0.4f + 1.6f * frand(&u->rng); }
-            L->wander += (L->wander_to - L->wander) * (1.0f - expf(-dt / 0.6f));
+            if (L->wander_t <= 0) { L->wander_to = frand(&u->rng) * 2 - 1; L->wander_t = 1.5f + 2.5f * frand(&u->rng); }   /* (as OBERBUERGERMEISTER: slow, never a jitter) */
+            L->wander += (L->wander_to - L->wander) * (1.0f - expf(-dt / 1.2f));
             /* the pitch */
             int feet = (int)clampf(u->p[l ? P_FEET2 : P_FEET1] + roundf(mw_to(u, l ? MD_FEET2 : MD_FEET1) * 5.0f), 0, 5);
             float st = common_st + DC_FEET[feet] + L->slop * 0.01f * (0.4f + u->p[P_DRIFT]) + vc->cents * 0.01f;
@@ -720,8 +773,8 @@ void dd_render(dd_t *u, float *l, float *r, int n)
         float pk = 0;
         for (int i = 0; i < m; i++) {
             float a = l[i] * vol, b = r[i] * vol;
-            /* (past 0.6: a gentle limit, never a hard clip) */
-            l[i] = limit(a); r[i] = limit(b);
+            out_stage(u, &a, &b);
+            l[i] = a; r[i] = b;
             float q = fabsf(l[i]) > fabsf(r[i]) ? fabsf(l[i]) : fabsf(r[i]);
             if (q > pk) pk = q;
         }
