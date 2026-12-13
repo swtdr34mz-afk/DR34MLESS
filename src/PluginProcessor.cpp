@@ -155,6 +155,9 @@ void DdProcessor::uiNote(int note, float vel)
 /* ------------------------------------------------------------------------------------ MIDI --- */
 void DdProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, false))
+        return;
     int ch = m.getChannel() - 1;
     if (m.isNoteOn() && splitLearn.exchange(false)) {
         /* SPLIT POINT armed: this key is the lowest of the upper part */
@@ -359,6 +362,7 @@ void DdProcessor::copyLayer(int from, int to)
 void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto state = apvts.copyState();
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
     xml->setAttribute("bank", 3);   /* (2.0: the SIGNATURE patches in front; 3: the factory is INIT + 3, the old bank Legacy) */
@@ -393,7 +397,9 @@ void DdProcessor::setStateInformation(const void *data, int size)
             if (patchName(i) == shownName) { program = i; break; }
     uiScale.store(xml->hasAttribute("uiScale") ? (float)juce::jlimit(0.35, 1.3, xml->getDoubleAttribute("uiScale")) : lastScale());
     uiView.store(juce::jlimit(0, 1, xml->getIntAttribute("uiView", lastView())));
-    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    auto mlState = juce::ValueTree::fromXml(*xml);
+    midiLearn.load(mlState, *this);
+    apvts.replaceState(mlState);
 }
 
 juce::AudioProcessorEditor *DdProcessor::createEditor() { return new DdEditor(*this); }

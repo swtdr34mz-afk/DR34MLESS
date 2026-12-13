@@ -3,6 +3,7 @@
 /* What both views share: the fonts, the controls' common behaviour (the host's menu, gestures, both layers at once),
  * the window (its size kept), the patches (the list, stepping, WRITE), the settings menu. */
 #include "PluginEditor.h"
+#include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "BinaryData.h"
 #include "Art.h"
@@ -145,10 +146,7 @@ void Shell::touched(int i)
 void Shell::showHostMenu(int i)
 {
     if (i < 0) return;
-    if (auto *ed = findParentComponentOfClass<juce::AudioProcessorEditor>())
-        if (auto *host = ed->getHostContext())
-            if (auto menu = host->getContextMenuForParameter(proc.param(i)))
-                menu->showNativeMenu(ed->getMouseXYRelative());
+    swtd::MidiLearn::showMenuFor(*this, proc.param(i));   /* MIDI Learn / Forget MIDI, then the host's menu */
 }
 
 static juce::String patchNumber(int prog)
