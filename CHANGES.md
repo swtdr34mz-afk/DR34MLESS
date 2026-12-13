@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- HiDPI screens (Cubase on Windows at 150 % or 200 %): the window fits the screen, resize corner included <!-- no-announce -->
 
 ## 2.2.7
 - Studio view: the "?" menu stays under the preset window, also when the host loads a project after the window opened (it could slip back down to LOW SPLIT).
