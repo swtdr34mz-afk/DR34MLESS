@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fixed: old hover-tip texts could stay on screen over the panel after the tip faded out (Windows, e.g. Studio One) until the window was resized. <!-- no-announce -->
 
 ## 2.2.7
 - Studio view: the "?" menu stays under the preset window, also when the host loads a project after the window opened (it could slip back down to LOW SPLIT).
