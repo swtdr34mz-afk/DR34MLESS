@@ -465,6 +465,8 @@ void dd_sustain(dd_t *u, int on)
 }
 void dd_all_off(dd_t *u)
 {
+    memset(u->o_warm, 0, sizeof u->o_warm); memset(u->o_hf_lp, 0, sizeof u->o_hf_lp);   /* (the output stage: no tail) */
+    u->o_hf_e = 0.0f; u->o_lim_g = 1.0f;
     memset(u->kcount, 0, sizeof u->kcount);
     for (int k = 0; k < NV_ALL; k++) {
         voice_t *v = &u->v[k];
