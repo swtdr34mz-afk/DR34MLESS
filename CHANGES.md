@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 2.2.13
 - SUB OSC SPEED now goes all the way down to a standstill: the last bit of the slider slows the LFO from 0.84 Hz to 0 Hz (above that, unchanged).
 - Fix: In STUDIO VIEW the patch list opens right under the preset window again, not at the bottom of the window.
 
