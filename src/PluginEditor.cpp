@@ -155,7 +155,7 @@ static juce::String patchNumber(int prog)
     return "U" + juce::String(prog - DD_NPRESETS + 1).paddedLeft('0', 3);
 }
 
-void Shell::choosePatch(juce::Component *near)
+void Shell::choosePatch(juce::Component *near, juce::Rectangle<int> area)
 {
     juce::PopupMenu m;
     juce::StringArray cats;
@@ -175,7 +175,9 @@ void Shell::choosePatch(juce::Component *near)
         m.addSubMenu("USER", sub);
     }
     juce::Component::SafePointer<Shell> self(this);
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(near), [self](int r) {
+    auto opts = juce::PopupMenu::Options().withTargetComponent(near);
+    if (near != nullptr && !area.isEmpty()) opts = opts.withTargetScreenArea(near->localAreaToGlobal(area));   /* (under the preset window, not under the whole view) */
+    m.showMenuAsync(opts, [self](int r) {
         if (self == nullptr || r <= 0) return;
         self->proc.loadPatch(r - 1);
     });
