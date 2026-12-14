@@ -194,7 +194,6 @@ void DdProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
         return;
     }
     powerDark = false;
-    keyboardState.processNextMidiBuffer(midi, 0, n, true);
     sendParams(false);
     if (panicRequest.exchange(0)) dd_all_off(engine);
     /* LFO SYNC: the host's tempo and transport */
