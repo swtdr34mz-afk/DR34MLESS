@@ -13,7 +13,12 @@ static const float DC_ATK_MAX[] = { 1, 2, 5, 10, 20, 50, 100 };
 static const float DC_DR_MAX[] = { 15, 30, 60, 150 };
 static inline float dc_pwm_speed(float v) { return 0.25f * powf(280.0f, v); }              /* 0.25 .. 70 Hz */
 static inline float dc_pw(float v) { return 0.5f + 0.4f * v; }                             /* 50 .. 90 % */
-static inline float dc_lfo(float v) { return 0.7f * powf(25.0f / 0.7f, v); }               /* 0.7 .. 25 Hz */
+/* 0 .. 25 Hz: the last 5 % of the travel slow it down to a standstill (above: as before, 0.84 .. 25 Hz) */
+static inline float dc_lfo(float v)
+{
+    const float knee = 0.05f, at_knee = 0.83514f;        /* 0.7 * (25 / 0.7)^0.05 */
+    return v < knee ? at_knee * (v > 0.0f ? v : 0.0f) / knee : 0.7f * powf(25.0f / 0.7f, v);
+}
 /* the filters (at middle C; they follow the keys): LPF 30 Hz .. open, HPF open .. 12 kHz */
 static inline float dc_lpf_oct(float v) { return v * 10.0f; }                              /* octaves over 30 Hz */
 static inline float dc_lpf(float v) { return 30.0f * exp2f(dc_lpf_oct(v)); }

@@ -8,6 +8,9 @@ Discord post follow.
 
 ## Unreleased
 
+- SUB OSC SPEED now goes all the way down to a standstill: the last bit of the slider slows the LFO from 0.84 Hz to 0 Hz (above that, unchanged).
+- Fix: In STUDIO VIEW the patch list opens right under the preset window again, not at the bottom of the window.
+
 ## 2.2.12
 - Fix: presets you moved or deleted (e.g. the Legacy folder) no longer come back on the next start or update. <!-- no-announce -->
 

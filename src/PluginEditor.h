@@ -354,7 +354,7 @@ public:
     void touched(int index);
     swtd::ParamWatch watch;  /* (controller and automation moves show in the display too) */
     void showHostMenu(int param);
-    void choosePatch(juce::Component *near);
+    void choosePatch(juce::Component *near, juce::Rectangle<int> area = {});   /* area: in near's coordinates (the list opens under it) */
     void stepPatch(int d);
     void settingsMenu(juce::Component *near);
     void startWrite(juce::Component *near);

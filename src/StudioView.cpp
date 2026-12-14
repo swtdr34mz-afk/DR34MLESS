@@ -1068,7 +1068,7 @@ void StudioView::paint(juce::Graphics &g)
 
 void StudioView::mouseDown(const juce::MouseEvent &e)
 {
-    if (presetBox.withTrimmedLeft(70).withTrimmedRight(70).contains(e.position)) shell.choosePatch(this);
+    if (presetBox.withTrimmedLeft(70).withTrimmedRight(70).contains(e.position)) shell.choosePatch(this, presetBox.toNearestInt());
 }
 
 void StudioView::tick()
