@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- PW reaches further: the top of the slider narrows the pulse on to 97 % (was 90 %) for a thin, nasal tone; with PWM the wave now sweeps from 3 % to 97 %. Patches sound as before.
+
 - PWM SPEED now goes all the way down to a standstill too: the last bit of the slider slows it from 0.33 Hz to 0 Hz (above that, unchanged).
 
 ## 2.2.14

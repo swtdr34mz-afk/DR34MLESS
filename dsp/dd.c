@@ -707,7 +707,7 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
             if (ci(u, P_PWM_MODE) == 1) { if (l == 0) u->pwm_ph_sync = L->pwm_ph; }
             L->pwm_ph += pws * dt; if (L->pwm_ph >= 1.0f) L->pwm_ph -= 1.0f;
             float pph = ci(u, P_PWM_MODE) == 1 && l == 1 ? u->pwm_ph_sync : L->pwm_ph;
-            L->filt_l = clampf(dc_pw(p[LP_PW]) + p[LP_PWM] * 0.4f * sinf(TWO_PI * pph), 0.06f, 0.94f);
+            L->filt_l = clampf(dc_pw(p[LP_PW]) + p[LP_PWM] * 0.4f * sinf(TWO_PI * pph), 0.03f, 0.97f);
         }
         if (done && !v->gate) { v->active = 0; return; }
         /* ---- the samples ---- */
