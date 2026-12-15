@@ -11,8 +11,14 @@ static inline float dc_attack(float v, float maxs) { return 0.001f * powf(maxs /
 static inline float dc_decay(float v, float maxs) { return 0.005f * powf(maxs / 0.005f, v); }
 static const float DC_ATK_MAX[] = { 1, 2, 5, 10, 20, 50, 100 };
 static const float DC_DR_MAX[] = { 15, 30, 60, 150 };
-static inline float dc_pwm_speed(float v) { return 0.25f * powf(280.0f, v); }              /* 0.25 .. 70 Hz */
-static inline float dc_pw(float v) { return 0.5f + 0.4f * v; }                             /* 50 .. 90 % */
+/* 0 .. 70 Hz: the last 5 % of the travel slow it down to a standstill (above: as before, 0.33 .. 70 Hz) */
+static inline float dc_pwm_speed(float v)
+{
+    const float knee = 0.05f, at_knee = 0.33133f;        /* 0.25 * 280^0.05 */
+    return v < knee ? at_knee * (v > 0.0f ? v : 0.0f) / knee : 0.25f * powf(280.0f, v);
+}
+/* 50 .. 97 %: as before up to 86 % (90 % of the travel), the last bit narrows on to a thin, nasal 97 % */
+static inline float dc_pw(float v) { return v <= 0.9f ? 0.5f + 0.4f * v : 0.86f + 1.1f * (v - 0.9f); }
 /* 0 .. 25 Hz: the last 5 % of the travel slow it down to a standstill (above: as before, 0.84 .. 25 Hz) */
 static inline float dc_lfo(float v)
 {
