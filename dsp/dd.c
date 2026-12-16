@@ -682,7 +682,7 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
             L->wander += (L->wander_to - L->wander) * (1.0f - expf(-dt / 1.2f));
             /* the pitch */
             int feet = (int)clampf(u->p[l ? P_FEET2 : P_FEET1] + roundf(mw_to(u, l ? MD_FEET2 : MD_FEET1) * 5.0f), 0, 5);
-            float st = common_st + DC_FEET[feet] + L->slop * 0.01f * (0.4f + u->p[P_DRIFT]) + vc->cents * 0.01f;
+            float st = common_st + DC_FEET[feet] + L->slop * 0.01f * (0.4f + u->p[P_DRIFT]) + swtd_vcm_cents(vc, common_st) * 0.01f;
             if (l) st += dc_detune(clampf(u->p[P_DETUNE] + mw_to(u, MD_DETUNE) * 0.5f, 0, 1));
             float hz = 440.0f * exp2f((st - 69.0f) / 12.0f) + drift_hz * L->wander;
             L->inc0 = L->inc1; L->inc1 = clampf(hz, 1.0f, sr * 0.45f) * u->isr;
