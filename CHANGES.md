@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.2.18
 - Fix: the CHORUS, TREMOLO and SPACE switches on the panel now show ON with the lever up, as printed (they were the wrong way round).
 
 ## 2.2.17
