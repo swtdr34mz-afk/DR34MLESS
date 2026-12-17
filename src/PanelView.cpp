@@ -597,17 +597,17 @@ void PanelView::build()
         slider(G(P_RING_DEC), "DECAY", col(), trackY, CAP_DARK, EXP_LEN);
         group(a, x, "RING MODULATOR");
         x += gw; a = x;
-        { float c = col(54); sw(G(P_CHORUS), c, trackY + 50, "CHORUS"); text(c, trackY + 6, "ON", 12.0f); }
+        { float c = col(54); sw(G(P_CHORUS), c, trackY + 50, "CHORUS")->downIsFirst = true;   /* (ON is printed above: on = lever up) */ text(c, trackY + 6, "ON", 12.0f); }
         slider(G(P_CH_SPEED), "SPEED", col(), trackY, CAP_STEEL, EXP_LEN);
         slider(G(P_CH_DEPTH), "DEPTH", col(), trackY, CAP_STEEL, EXP_LEN);
         group(a, x, "CHORUS");
         x += gw; a = x;
-        { float c = col(54); sw(G(P_TREM), c, trackY + 50, "TREMOLO"); text(c, trackY + 6, "ON", 12.0f); }
+        { float c = col(54); sw(G(P_TREM), c, trackY + 50, "TREMOLO")->downIsFirst = true;   /* (ON is printed above: on = lever up) */ text(c, trackY + 6, "ON", 12.0f); }
         slider(G(P_TREM_SPEED), "SPEED", col(), trackY, CAP_STEEL, EXP_LEN);
         slider(G(P_TREM_DEPTH), "DEPTH", col(), trackY, CAP_STEEL, EXP_LEN);
         group(a, x, "TREMOLO");
         x += gw; a = x;
-        { float c = col(54); sw(G(P_SPACE), c, trackY + 50, "SPACE"); text(c, trackY + 6, "ON", 12.0f); }
+        { float c = col(54); sw(G(P_SPACE), c, trackY + 50, "SPACE")->downIsFirst = true;   /* (ON is printed above: on = lever up) */ text(c, trackY + 6, "ON", 12.0f); }
         slider(G(P_SP_PRE), "PRE-DELAY", col(70), trackY, CAP_DARK, EXP_LEN);
         slider(G(P_SP_SIZE), "SIZE", col(), trackY, CAP_STEEL, EXP_LEN);
         slider(G(P_SP_DECAY), "DECAY", col(), trackY, CAP_AMBER, EXP_LEN);
