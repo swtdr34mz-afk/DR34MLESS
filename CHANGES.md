@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New: the preset menu opens your patch folder (Explorer, Finder or file manager) and imports patchs: .dd34 files or a .zip of them. <!-- no-announce -->
 
 ## 2.5
 - Fix: knobs and the mouse wheel send the DAW one clean automation move each (no stuck touch, no jagged curve); trackpad scrolling no longer races; the phone remote keeps the order of quick moves. <!-- no-announce -->
