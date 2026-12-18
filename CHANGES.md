@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.6
 - New: the preset menu opens your patch folder (Explorer, Finder or file manager) and imports patchs: .dd34 files or a .zip of them. <!-- no-announce -->
 
 ## 2.5
