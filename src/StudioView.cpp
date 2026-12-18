@@ -14,6 +14,7 @@
  * oscillator, the glide; on the right the five knobs one plays with and the expander; the RIBBON (touch anywhere and
  * slide: the old ribbons' way). */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "curves.h"
 #include <cmath>
 
@@ -325,7 +326,7 @@ void SKnob::mouseUp(const juce::MouseEvent &) { if (!menuClick) end(); menuClick
 void SKnob::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
 {
     begin();
-    if (dd_param_info(index())->kind == PK_CHOICE) { if (w.deltaY != 0) setValue(value() + (w.deltaY > 0 ? 1.0f : -1.0f)); }
+    if (dd_param_info(index())->kind == PK_CHOICE) { if (w.deltaY != 0) setValue(value() + ((float) swtd::wheelSteps(this, w))); }
     else setNorm(norm() + w.deltaY * 0.04f);
     end();
 }
@@ -509,7 +510,7 @@ void FilterGraph::mouseDown(const juce::MouseEvent &e)
     int lay = shell.layer() == EL_II ? 1 : 0;
     int pc = LP(lay, drag == 0 ? LP_HPF : LP_LPF), pr = LP(lay, drag == 0 ? LP_RESH : LP_RESL);
     if (e.mods.isPopupMenu()) { shell.showHostMenu(pc); drag = -1; return; }
-    for (int q : { pc, pr }) { shell.proc.param(q)->beginChangeGesture(); if (shell.layer() == EL_BOTH) shell.proc.param(q + LP_COUNT)->beginChangeGesture(); }
+    for (int q : { pc, pr }) { swtd::gestureBegin(shell.proc.param(q)); if (shell.layer() == EL_BOTH) swtd::gestureBegin(shell.proc.param(q + LP_COUNT)); }
     mouseDrag(e);
 }
 void FilterGraph::mouseDrag(const juce::MouseEvent &e)
@@ -538,7 +539,7 @@ void FilterGraph::mouseUp(const juce::MouseEvent &)
     if (drag < 0) return;
     int lay = shell.layer() == EL_II ? 1 : 0;
     int pc = LP(lay, drag == 0 ? LP_HPF : LP_LPF), pr = LP(lay, drag == 0 ? LP_RESH : LP_RESL);
-    for (int q : { pc, pr }) { shell.proc.param(q)->endChangeGesture(); if (shell.layer() == EL_BOTH) shell.proc.param(q + LP_COUNT)->endChangeGesture(); }
+    for (int q : { pc, pr }) { swtd::gestureEnd(shell.proc.param(q)); if (shell.layer() == EL_BOTH) swtd::gestureEnd(shell.proc.param(q + LP_COUNT)); }
     drag = -1;
 }
 void FilterGraph::mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWheelDetails &w)
@@ -547,9 +548,8 @@ void FilterGraph::mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWhe
     if (hover < 0) return;
     int lay = shell.layer() == EL_II ? 1 : 0;
     int pr = LP(lay, hover == 0 ? LP_RESH : LP_RESL);
-    shell.proc.param(pr)->beginChangeGesture();
     shell.proc.setValue(pr, shell.proc.value(pr) + w.deltaY * 0.05f);
-    shell.proc.param(pr)->endChangeGesture();
+    swtd::gestureTouch(this, shell.proc.param(pr));
     shell.touched(pr);
     repaint();
 }
@@ -671,7 +671,7 @@ void EnvGraph::mouseDown(const juce::MouseEvent &e)
     if (e.mods.isPopupMenu()) { shell.showHostMenu(h.px >= 0 ? h.px : h.py); drag = -1; return; }
     startX = e.position.x; startY = e.position.y;
     startVx = h.px >= 0 ? shell.proc.value(h.px) : 0; startVy = h.py >= 0 ? shell.proc.value(h.py) : 0;
-    for (int q : { h.px, h.py }) if (q >= 0) { shell.proc.param(q)->beginChangeGesture(); if (shell.layer() == EL_BOTH) shell.proc.param(q + LP_COUNT)->beginChangeGesture(); }
+    for (int q : { h.px, h.py }) if (q >= 0) { swtd::gestureBegin(shell.proc.param(q)); if (shell.layer() == EL_BOTH) swtd::gestureBegin(shell.proc.param(q + LP_COUNT)); }
 }
 void EnvGraph::mouseDrag(const juce::MouseEvent &e)
 {
@@ -698,7 +698,7 @@ void EnvGraph::mouseUp(const juce::MouseEvent &)
 {
     if (drag < 0) return;
     auto h = handles()[(size_t)drag];
-    for (int q : { h.px, h.py }) if (q >= 0) { shell.proc.param(q)->endChangeGesture(); if (shell.layer() == EL_BOTH) shell.proc.param(q + LP_COUNT)->endChangeGesture(); }
+    for (int q : { h.px, h.py }) if (q >= 0) { swtd::gestureEnd(shell.proc.param(q)); if (shell.layer() == EL_BOTH) swtd::gestureEnd(shell.proc.param(q + LP_COUNT)); }
     drag = -1;
 }
 
@@ -745,7 +745,7 @@ void Ribbon::mouseDown(const juce::MouseEvent &e)
 {
     if (e.mods.isPopupMenu()) { shell.showHostMenu(P_RIBBON); return; }
     startX = e.position.x; startV = 0.5f;
-    shell.proc.param(P_RIBBON)->beginChangeGesture();
+    swtd::gestureBegin(shell.proc.param(P_RIBBON));
     shell.proc.setValue(P_RIBBON, 0.5f);
 }
 void Ribbon::mouseDrag(const juce::MouseEvent &e)
@@ -759,7 +759,7 @@ void Ribbon::mouseUp(const juce::MouseEvent &e)
 {
     if (e.mods.isPopupMenu()) return;
     shell.proc.setValue(P_RIBBON, 0.5f);
-    shell.proc.param(P_RIBBON)->endChangeGesture();
+    swtd::gestureEnd(shell.proc.param(P_RIBBON));
     repaint();
 }
 
@@ -814,7 +814,7 @@ public:
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
         if (w.deltaY == 0) return;
-        shell.proc.setValue(P_SPLIT_NOTE, juce::jlimit(0.0f, dd_param_max(P_SPLIT_NOTE), shell.proc.value(P_SPLIT_NOTE) + (w.deltaY > 0 ? 1.0f : -1.0f)));
+        shell.proc.setValue(P_SPLIT_NOTE, juce::jlimit(0.0f, dd_param_max(P_SPLIT_NOTE), shell.proc.value(P_SPLIT_NOTE) + ((float) swtd::wheelSteps(this, w))));
         repaint();
     }
 private:
