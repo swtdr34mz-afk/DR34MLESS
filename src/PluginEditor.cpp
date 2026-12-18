@@ -3,6 +3,7 @@
 /* What both views share: the fonts, the controls' common behaviour (the host's menu, gestures, both layers at once),
  * the window (its size kept), the patches (the list, stepping, WRITE), the settings menu. */
 #include "PluginEditor.h"
+#include "PatchFolderIO.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "BinaryData.h"
@@ -174,11 +175,20 @@ void Shell::choosePatch(juce::Component *near, juce::Rectangle<int> area)
         });
         m.addSubMenu("USER", sub);
     }
+    m.addSeparator();
+    m.addItem(900091, "Open patch folder");
+    m.addItem(900092, "Import patchs... (.dd34 files or a .zip)");
     juce::Component::SafePointer<Shell> self(this);
     auto opts = juce::PopupMenu::Options().withTargetComponent(near);
     if (near != nullptr && !area.isEmpty()) opts = opts.withTargetScreenArea(near->localAreaToGlobal(area));   /* (under the preset window, not under the whole view) */
     m.showMenuAsync(opts, [self](int r) {
         if (self == nullptr || r <= 0) return;
+        if (r == 900091) { pfio::open(&self->proc->presetFolder()); return; }
+        if (r == 900092) {
+            auto *pr = &self->proc;
+            pfio::choose(*self, pr->presetFolder(), ".dd34", "patch", [pr] { pr->loadUserPresets(); });
+            return;
+        }
         self->proc.loadPatch(r - 1);
     });
 }
