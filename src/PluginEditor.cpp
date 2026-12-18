@@ -183,7 +183,7 @@ void Shell::choosePatch(juce::Component *near, juce::Rectangle<int> area)
     if (near != nullptr && !area.isEmpty()) opts = opts.withTargetScreenArea(near->localAreaToGlobal(area));   /* (under the preset window, not under the whole view) */
     m.showMenuAsync(opts, [self](int r) {
         if (self == nullptr || r <= 0) return;
-        if (r == 900091) { pfio::open(&self->proc->presetFolder()); return; }
+        if (r == 900091) { pfio::open(self->proc.presetFolder()); return; }
         if (r == 900092) {
             auto *pr = &self->proc;
             pfio::choose(*self, pr->presetFolder(), ".dd34", "patch", [pr] { pr->loadUserPresets(); });
