@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: no longer needs the Visual C++ runtime installed – fixes the plugin not showing up in some DAWs (e.g. Ableton Live on Windows 10). <!-- no-announce -->
 
 ## 2.2.18
 - Fix: the CHORUS, TREMOLO and SPACE switches on the panel now show ON with the lever up, as printed (they were the wrong way round).
