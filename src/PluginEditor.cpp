@@ -4,6 +4,7 @@
  * the window (its size kept), the patches (the list, stepping, WRITE), the settings menu. */
 #include "PluginEditor.h"
 #include "PatchFolderIO.h"
+#include "SwtdGesture.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "BinaryData.h"
@@ -78,14 +79,14 @@ bool Control::valueEntry(const juce::MouseEvent &e)
 }
 void Control::begin()
 {
-    shell.proc.param(index())->beginChangeGesture();
-    if (partner() >= 0) shell.proc.param(partner())->beginChangeGesture();
+    swtd::gestureBegin(shell.proc.param(index()));
+    if (partner() >= 0) swtd::gestureBegin(shell.proc.param(partner()));
     shell.touched(index());
 }
 void Control::end()
 {
-    shell.proc.param(index())->endChangeGesture();
-    if (partner() >= 0) shell.proc.param(partner())->endChangeGesture();
+    swtd::gestureEnd(shell.proc.param(index()));
+    if (partner() >= 0) swtd::gestureEnd(shell.proc.param(partner()));
 }
 bool Control::changed()
 {
@@ -249,9 +250,9 @@ void Shell::settingsMenu(juce::Component *near)
         int p = (r - 10000) / 64, k = (r - 10000) % 64;
         if (p < 0 || p >= DD_NPARAM) return;
         auto *par = P.param(p);
-        par->beginChangeGesture();
+        swtd::gestureBegin(par);
         P.setValue(p, k >= 32 ? (float)(k - 32) / 20.0f : (float)k);
-        par->endChangeGesture();
+        swtd::gestureEnd(par);
         self->touched(p);
     });
 }

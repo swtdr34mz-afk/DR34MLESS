@@ -9,6 +9,9 @@ Discord post follow.
 ## Unreleased
 - New: the preset menu opens your patch folder (Explorer, Finder or file manager) and imports patchs: .dd34 files or a .zip of them. <!-- no-announce -->
 
+## 2.5
+- Fix: knobs and the mouse wheel send the DAW one clean automation move each (no stuck touch, no jagged curve); trackpad scrolling no longer races; the phone remote keeps the order of quick moves. <!-- no-announce -->
+
 ## 2.4
 - Fix: the window opens again at once - the drawn panel stays ready while the plugin is loaded instead of being drawn anew every time <!-- no-announce -->
 

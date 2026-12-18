@@ -7,6 +7,7 @@
  * PRESSURE, PERFORMANCE). The coat, the rails, the plates, the print and the slots are one picture (drawn again only
  * when the window grows); the caps, the switches, the knob's line and the display are drawn as they move. */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "BinaryData.h"
 #include "Art.h"
 #include <cmath>
@@ -212,7 +213,7 @@ void SplitBlock::paint(juce::Graphics &g)
 void SplitBlock::mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWheelDetails &w)
 {
     if (w.deltaY == 0 || e.position.x < px - 50) return;
-    float v = juce::jlimit(0.0f, dd_param_max(P_SPLIT_NOTE), shell.proc.value(P_SPLIT_NOTE) + (w.deltaY > 0 ? 1.0f : -1.0f));
+    float v = juce::jlimit(0.0f, dd_param_max(P_SPLIT_NOTE), shell.proc.value(P_SPLIT_NOTE) + ((float) swtd::wheelSteps(this, w)));
     shell.proc.setValue(P_SPLIT_NOTE, v);
     tick();
 }
@@ -344,7 +345,7 @@ void Oled::paint(juce::Graphics &g)
 void Oled::mouseDown(const juce::MouseEvent &) { shell.choosePatch(this); }
 void Oled::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
 {
-    if (w.deltaY != 0) shell.stepPatch(w.deltaY > 0 ? -1 : 1);
+    if (w.deltaY != 0) shell.stepPatch((-swtd::wheelSteps(this, w)));
 }
 
 /* ---------------------------------------------------------------------------------- panel --- */
