@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The panel picture no longer shows the first-start welcome card. <!-- no-announce -->
 
 ## 2.8
 - STUDIO VIEW has its own VOLUME knob now (bottom of PERFORMANCE), the same as the panel's VOLUME: no switching views to set the synth's level. The VCA's LEVEL stays the level of the layer.
