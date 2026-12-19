@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.9
 - The panel picture no longer shows the first-start welcome card. <!-- no-announce -->
 
 ## 2.8
