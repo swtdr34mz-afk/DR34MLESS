@@ -575,10 +575,10 @@ static const set_t P9[] = {
     { P_PRESET_VOL, 0.725f },
     { -1, 0 }
 };
-static const set_t P10[] = {
+static const set_t P10[] = {                  /* INIT: one sawtooth on layer I (layer II's sawtooth off) */
     { LP(0, LP_SAW), 1.0f },
     { LP(0, LP_LPF), 0.75f },
-    { LP(1, LP_SAW), 1.0f },
+    { LP(1, LP_SAW), 0.0f },
     { LP(1, LP_LPF), 0.75f },
     { P_SPACE, 0.0f },
     { P_PRESET_VOL, 0.3842f },

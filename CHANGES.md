@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- INIT PATCH: one sawtooth on layer I only (layer II's sawtooth was on too)
+- Studio view: the ? and the Ko-fi cup sit beside the DR34MLESS logo, no longer over the layer text
 
 ## 2.6
 - New: the preset menu opens your patch folder (Explorer, Finder or file manager) and imports patchs: .dd34 files or a .zip of them. <!-- no-announce -->
