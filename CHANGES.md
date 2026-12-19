@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- STUDIO VIEW has its own VOLUME knob now (bottom of PERFORMANCE), the same as the panel's VOLUME: no switching views to set the synth's level. The VCA's LEVEL stays the level of the layer.
+
 ## 2.7
 - INIT PATCH: one sawtooth on layer I only (layer II's sawtooth was on too)
 - Studio view: the ? and the Ko-fi cup sit beside the DR34MLESS logo, no longer over the layer text

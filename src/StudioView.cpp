@@ -976,8 +976,10 @@ void StudioView::build()
         knob(G(P_CH_DEPTH), "CH DEPTH", x2 + 58, 720, 44, C_FX, false);
         knob(G(P_TREM_SPEED), "TR SPEED", x2 - 58, 828, 44, C_FX, false);
         knob(G(P_TREM_DEPTH), "TR DEPTH", x2 + 58, 828, 44, C_FX, false);
-        knob(G(P_RING), "RING MOD", x2 - 58, 958, 44, C_TOUCH, false);
-        knob(G(P_RING_SPEED), "RING SPEED", x2 + 58, 958, 44, C_TOUCH, false);
+        knob(G(P_RING), "RING MOD", x2 - 58, 926, 44, C_TOUCH, false);
+        knob(G(P_RING_SPEED), "RING SPEED", x2 + 58, 926, 44, C_TOUCH, false);
+        /* the synth's volume (the panel's VOLUME): no switching to the panel for it */
+        knob(G(P_VOLUME), "VOLUME", x2, 1030, 44, C_PERF, false);
     }
 
     ribbon = new Ribbon(shell);
