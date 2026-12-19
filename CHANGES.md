@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.7
 - INIT PATCH: one sawtooth on layer I only (layer II's sawtooth was on too)
 - Studio view: the ? and the Ko-fi cup sit beside the DR34MLESS logo, no longer over the layer text
 
