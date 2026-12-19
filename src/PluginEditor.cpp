@@ -447,9 +447,10 @@ DdEditor::~DdEditor() { shell.onView = nullptr; DdProcessor::rememberUi(proc.uiS
 void DdEditor::placeHelp()
 {
     if (shell.studio.isVisible()) {   /* (what is shown, not the stored view: they can differ for a moment) */
-        auto b = shell.studio.presetArea();
-        float d = 26.0f;
-        help.place(b.getCentreX() / (float)Shell::W, (b.getBottom() + 4.0f + d * 0.5f) / (float)Shell::H, d / (float)Shell::W);
+        /* right beside the DR34MLESS logo in the top bar, the Ko-fi cup next to it - under the preset window they
+           ran into the layer's text */
+        float d = 26.0f, w = juce::GlyphArrangement::getStringWidth(Fonts::get().logo(52.0f), "DR34MLESS");
+        help.place((28.0f + w + 18.0f + d * 0.5f) / (float)Shell::W, 38.0f / (float)Shell::H, d / (float)Shell::W);
         return;
     }
     help.placeBesidePhone(dd_ui::PanelView::phoneArea(), (float)Shell::W, (float)Shell::H);

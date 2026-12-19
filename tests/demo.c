@@ -79,6 +79,7 @@ static int play(dd_t *u, float *l, float *r, int total)
 int main(int argc, char **argv)
 {
     CHECK(DD_NPRESETS == 4, "factory: INIT + 3 SIGNATURE");
+    { float iv[DD_NPARAM]; dd_preset_values(0, iv); CHECK(iv[LP(0, LP_SAW)] > 0.5f && iv[LP(1, LP_SAW)] == 0.0f, "INIT: one saw, on layer I"); }
     int levels = argc > 1 && !strcmp(argv[1], "--levels");
     const int N = SR * 11;
     float *l = malloc(sizeof(float) * N), *r = malloc(sizeof(float) * N);

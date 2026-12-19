@@ -23,7 +23,8 @@ int main(int argc, char **argv)
         shell.setView(view == "studio" ? 1 : 0);
         if (view != "studio") shell.panel.renderFaceNow(juce::jlimit(1.0f, 3.0f, std::ceil(scale * 2.0f) / 2.0f));
         shell.panel.tick(); shell.studio.tick();
-        auto img = shell.createComponentSnapshot(shell.getLocalBounds(), true, scale);
+        ed.setSize(dd_ui::Shell::W, dd_ui::Shell::H);
+        auto img = ed.createComponentSnapshot(ed.getLocalBounds(), true, scale);
         juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(out);
         f.deleteFile();
         juce::FileOutputStream os(f);
