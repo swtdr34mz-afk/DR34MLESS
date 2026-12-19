@@ -14,6 +14,7 @@ int main(int argc, char **argv)
     juce::String view = argc > 4 ? juce::String(argv[4]) : "panel";
     {
         DdProcessor proc;
+        welcome::seen("DR34MLESS");   /* no first-start card on the pictures */
         proc.loadPatch(preset);
         if (argc > 5) proc.setValue(P_EDIT_LAYER, juce::String(argv[5]).getFloatValue());
         proc.uiView.store(view == "studio" ? 1 : 0);
