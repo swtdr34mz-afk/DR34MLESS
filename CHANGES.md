@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 3.0
 - Fix: the VCA's LEVEL at 0 is silent now (it used to keep 12 % of the level). Patches, your own patches and saved projects sound exactly as before.
 
 ## 2.9
