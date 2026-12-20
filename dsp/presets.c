@@ -2260,4 +2260,5 @@ static const int DD_PICK[4] = {10, 0, 1, 2};
 void dd_preset_values(int i, float *v)
 {
     dd_legacy_values(DD_PICK[i < 0 || i >= 4 ? 0 : i], v);
+    dd_level_v1(v);       /* (the data is in the old LEVEL scale) */
 }

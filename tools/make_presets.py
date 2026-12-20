@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # NOTE (10.12.2026): dsp/presets.c now ends with the factory (INIT PATCH + 3 SIGNATURE) and calls this bank DD_LEGACY:
+# (20.12.2026) The data here is in the old LEVEL scale (12 % at 0): dd_preset_values must call dd_level_v1(v) after
+# dd_legacy_values, the user files of version 1 are converted on loading too.
 # after regenerating, rename DD_PRESETS/DD_NPRESETS/dd_preset_values to the LEGACY names and keep that end.
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 swtdr34mz (DR34MLESS)

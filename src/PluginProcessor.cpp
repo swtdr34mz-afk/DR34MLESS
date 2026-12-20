@@ -325,6 +325,7 @@ void DdProcessor::loadUserPresets()
             u.v.resize((size_t)DD_NPARAM);
             for (int i = 0; i < DD_NPARAM; i++)
                 u.v[(size_t)i] = juce::jlimit(0.0f, dd_param_max(i), (float)xml->getDoubleAttribute("p" + juce::String(i), def[(size_t)i]));
+            if (xml->getIntAttribute("version", 1) < 2) dd_level_v1(u.v.data());   /* (LEVEL's old scale) */
             userPresets.push_back(std::move(u));
             userCategories.push_back(swtd::presets::categoryOf(f, presetFolder()));
         }
@@ -336,7 +337,7 @@ int DdProcessor::savePreset(const juce::String &name)
     if (clean.isEmpty()) return -1;
     juce::XmlElement xml("DR34MLESSPATCH");
     xml.setAttribute("name", clean);
-    xml.setAttribute("version", 1);
+    xml.setAttribute("version", 2);          /* 2: LEVEL goes down to silence */
     for (int i = 0; i < DD_NPARAM; i++) xml.setAttribute("p" + juce::String(i), (double)value(i));
     auto folder = presetFolder();
     folder.createDirectory();
@@ -366,6 +367,7 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("program", program);
     xml->setAttribute("bank", 3);   /* (2.0: the SIGNATURE patches in front; 3: the factory is INIT + 3, the old bank Legacy) */
     xml->setAttribute("hostProgram", hostProgram);
+    xml->setAttribute("levelScale", 2);
     xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
     xml->setAttribute("uiView", uiView.load());
@@ -398,6 +400,12 @@ void DdProcessor::setStateInformation(const void *data, int size)
     uiView.store(juce::jlimit(0, 1, xml->getIntAttribute("uiView", lastView())));
     auto mlState = juce::ValueTree::fromXml(*xml);
     midiLearn.load(mlState, *this);
+    /* saved before LEVEL went down to silence: the same loudness in today's scale */
+    if (!xml->hasAttribute("levelScale"))
+        for (int l = 0; l < DD_NLAYER; l++) {
+            auto ch = mlState.getChildWithProperty("id", paramId(LP(l, LP_LEVEL)));
+            if (ch.isValid()) ch.setProperty("value", 0.12 + 0.88 * (double)ch.getProperty("value"), nullptr);
+        }
     apvts.replaceState(mlState);
 }
 

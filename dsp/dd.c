@@ -695,7 +695,7 @@ static void render_voice(dd_t *u, voice_t *v, float *out, int n)
             svf_set(&L->hp, exp2f(hp_oct), dc_q(clampf(p[LP_RESH] + u->p[P_RESO] + vc->reso, 0, 1)) * 0.9f, sr);
             svf_set(&L->lp, exp2f(lp_oct), dc_q(clampf(p[LP_RESL] + u->p[P_RESO] + vc->reso, 0, 1)), sr);
             /* the VCA's level */
-            float lv = 0.12f + 0.88f * p[LP_LEVEL] + p[LP_ILEVEL] * v->vel * 0.9f + p[LP_ALEVEL] * at * 0.9f;
+            float lv = p[LP_LEVEL] + p[LP_ILEVEL] * v->vel * 0.9f + p[LP_ALEVEL] * at * 0.9f;
             if (lv > 1.6f) lv = 1.6f;
             float mixg = l == 0 ? clampf(2.0f * (1.0f - u->p[P_MIX]), 0, 1) : clampf(2.0f * u->p[P_MIX], 0, 1);
             L->gain0 = L->gain1;
@@ -816,4 +816,9 @@ void dd_note_off(dd_t *u, int note, int ch)
     if (u->kcount[k_] > 1 && u->keyclock - u->kagain[k_] < 1024u) { u->kcount[k_]--; return; }
     u->kcount[k_] = 0;
     dd_note_off_k(u, note, ch);
+}
+
+void dd_level_v1(float *v)
+{
+    for (int l = 0; l < DD_NLAYER; l++) v[LP(l, LP_LEVEL)] = 0.12f + 0.88f * v[LP(l, LP_LEVEL)];
 }
