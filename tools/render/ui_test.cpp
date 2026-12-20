@@ -108,6 +108,19 @@ int main()
             proc.remote.setEnabled(false);
         }
     }
+    {
+        /* LEVEL's old scale: a state saved before (no "levelScale") keeps its loudness */
+        DdProcessor proc;
+        proc.setValue(LP(0, LP_LEVEL), 0.5f);
+        juce::MemoryBlock st; proc.getStateInformation(st);
+        auto xml = juce::AudioProcessor::getXmlFromBinary(st.getData(), (int)st.getSize());
+        xml->removeAttribute("levelScale");
+        juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary(*xml, old);
+        proc.setStateInformation(old.getData(), (int)old.getSize());
+        check(std::abs(proc.value(LP(0, LP_LEVEL)) - 0.56f) < 0.002f, "an old state: LEVEL moved to the new scale");
+        proc.setStateInformation(st.getData(), (int)st.getSize());
+        check(std::abs(proc.value(LP(0, LP_LEVEL)) - 0.5f) < 0.002f, "a new state: LEVEL as saved");
+    }
     std::printf(fails ? "%d FAILED\n" : "all ok\n", fails);
     return fails ? 1 : 0;
 }

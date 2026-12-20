@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- Fix: the VCA's LEVEL at 0 is silent now (it used to keep 12 % of the level). Patches, your own patches and saved projects sound exactly as before.
+
 ## 2.9
 - The panel picture no longer shows the first-start welcome card. <!-- no-announce -->
 
