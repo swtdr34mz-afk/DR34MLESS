@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 3.2
 - The window opens smaller the first time, so it fits into small screens and FL Studio's frame. <!-- no-announce -->
 
 ## 3.1
