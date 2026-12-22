@@ -391,10 +391,10 @@ DdEditor::DdEditor(DdProcessor &p) : AudioProcessorEditor(&p), proc(p), shell(p)
 {
     /* the size: the project's (or the last one used), read before the limits (which resize on their own) */
     float s = proc.uiScale.load();
-    if (s <= 0.0f) {   /* never set: as large as fits the screen (the print reads better than at a fixed small size) */
+    if (s <= 0.0f) {   /* never set: 70 % of the screen at most (a DAW puts its own frame round it) */
         s = 0.6f;
         if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
-            s = juce::jmin((float)d->userArea.getWidth() * 0.9f / Shell::W, (float)d->userArea.getHeight() * 0.85f / Shell::H);
+            s = juce::jmin(1.0f, (float)d->userArea.getWidth() * 0.7f / Shell::W, (float)d->userArea.getHeight() * 0.7f / Shell::H);
     }
     s = juce::jlimit(0.35f, 1.3f, s);
     addAndMakeVisible(shell);
