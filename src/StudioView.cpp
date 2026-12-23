@@ -17,6 +17,7 @@
 #include "SwtdGesture.h"
 #include "curves.h"
 #include <cmath>
+#include "../common/SwtdPicture.h"
 
 using namespace dd_ui;
 using juce::Colour;
@@ -181,7 +182,7 @@ float bipolarOf(int i) { return dd_param_info(i)->kind == PK_BIPOLAR; }
 juce::Image makeBackdrop(float s)
 {
     const int W = Shell::W, H = Shell::H;
-    juce::Image img(juce::Image::RGB, (int)std::lround(W * s), (int)std::lround(H * s), false);
+    juce::Image img = swtd::picture(juce::Image::RGB, (int)std::lround(W * s), (int)std::lround(H * s), false);
     juce::Graphics g(img);
     g.addTransform(juce::AffineTransform::scale(s));
     juce::Random rn(0xB1ADE);

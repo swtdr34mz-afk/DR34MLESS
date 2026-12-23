@@ -12,6 +12,7 @@
 #include "Art.h"
 #include <cmath>
 #include <algorithm>
+#include "../common/SwtdPicture.h"
 
 using namespace dd_ui;
 using juce::Colour;
@@ -357,7 +358,7 @@ PanelView::PanelView(Shell &s) : oled(s), shell(s)
     phone = shell.proc.remote.makeButton(juce::Colour(0xffdedfe0), juce::Colour(0xff1c1d20));
     phone->setBounds(phoneArea().toNearestInt());
     addAndMakeVisible(*phone);
-    tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+    tag = swtd::soft(juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize));
 }
 PanelView::~PanelView()
 {
@@ -680,7 +681,7 @@ static void keepImages(juce::Image in[6], float s)
 void PanelView::composeFace(float s)
 {
     faceScale = s;
-    face = juce::Image(juce::Image::ARGB, (int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s), true);
+    face = swtd::picture(juce::Image::ARGB, (int)std::lround(Shell::W * s), (int)std::lround(Shell::H * s), true);
     juce::Graphics fg(face);
     fg.addTransform(juce::AffineTransform::scale(s));
     paintFace(fg);
