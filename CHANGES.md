@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 3.3
 - Fix: the SQUARE and SAW switches now turn on with the lever up towards ON, like the effect switches.
 
 ## 3.2
