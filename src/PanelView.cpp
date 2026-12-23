@@ -413,13 +413,13 @@ void PanelView::build()
         slider(L(l, LP_PW), "PW", col(), trackY, ACC, ROW_LEN);
         {
             float c = col(66.0f);
-            sw(L(l, LP_SQUARE), c, trackY + 82, "SQUARE");
+            sw(L(l, LP_SQUARE), c, trackY + 82, "SQUARE")->downIsFirst = true;   /* (ON is printed above: on = lever up, as the effects) */
             text(c, trackY + 16, "ON", 12.5f);
             texts.push_back({ { c, trackY + 140 }, "~pulse", 14.0f, 1, 0 });
         }
         {
             float c = col(66.0f);
-            sw(L(l, LP_SAW), c, trackY + 82, "SAW");
+            sw(L(l, LP_SAW), c, trackY + 82, "SAW")->downIsFirst = true;   /* (ON is printed above: on = lever up, as the effects) */
             text(c, trackY + 16, "ON", 12.5f);
             texts.push_back({ { c, trackY + 140 }, "~sawup", 14.0f, 1, 0 });
         }
