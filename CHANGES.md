@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- Fix: the SQUARE and SAW switches now turn on with the lever up towards ON, like the effect switches.
+
 ## 3.2
 - The window opens smaller the first time, so it fits into small screens and FL Studio's frame. <!-- no-announce -->
 
