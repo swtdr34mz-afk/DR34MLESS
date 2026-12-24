@@ -7,6 +7,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
+#include "../common/SwtdGlide.h"
 #include "dd.h"
 #include "SwtdMidiLearn.h"
 #include "presets.h"
@@ -100,6 +101,7 @@ private:
     std::vector<juce::RangedAudioParameter *> params;
     std::vector<std::atomic<float> *> raw;
     float sent[DD_NPARAM];
+    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
     std::vector<float> scratch;
     int program = 0, hostProgram = 0;
     juce::String shownName { "INIT" };
