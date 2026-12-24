@@ -400,5 +400,6 @@ private:
     swtd::Tips tips { this, "dr34mless", kTips };
     swtd::HelpButton help { "dr34mless" };
     std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DdEditor)
 };

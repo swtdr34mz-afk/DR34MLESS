@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 #include <thread>
+#include "../common/SwtdPicture.h"
 
 using juce::Colour;
 using juce::Image;
@@ -65,7 +66,7 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
             float grain)
 {
     const int W = (int)std::lround((float)w * scale), H = (int)std::lround((float)h * scale);
-    Image img(Image::RGB, W, H, false);
+    Image img = swtd::picture(Image::RGB, W, H, false);
     const float br = base.getFloatRed() * 255, bg = base.getFloatGreen() * 255, bb = base.getFloatBlue() * 255;
     const V3 lampP = { L.lx, L.ly, L.lz }, eyeP = { L.vx, L.vy, L.vz };
     const float lampD0 = std::sqrt(L.lz * L.lz);
@@ -182,7 +183,7 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
 Image wood(int w, int h, float scale, juce::uint32 seed, float x0, float y0, const std::atomic<bool> *abort)
 {
     const int W = (int)std::lround((float)w * scale), H = (int)std::lround((float)h * scale);
-    Image img(Image::RGB, W, H, false);
+    Image img = swtd::picture(Image::RGB, W, H, false);
     int threads = juce::jlimit(1, 16, (int)std::thread::hardware_concurrency());
     std::vector<std::vector<juce::PixelRGB>> out((size_t)threads);
     const V3 lampP = { LAMP.lx, LAMP.ly, LAMP.lz }, eyeP = { LAMP.vx, LAMP.vy, LAMP.vz };
@@ -337,7 +338,7 @@ void led(juce::Graphics &g, juce::Point<float> c, float r, Colour col, float on)
 Image rail(int w, int h, float scale, juce::uint32 seed, float x0, float y0, const std::atomic<bool> *abort)
 {
     const int W = (int)std::lround((float)w * scale), H = (int)std::lround((float)h * scale);
-    Image img(Image::RGB, W, H, false);
+    Image img = swtd::picture(Image::RGB, W, H, false);
     juce::Image::BitmapData bd(img, juce::Image::BitmapData::writeOnly);
     for (int y = 0; y < H; y++) {
         if (abort && abort->load()) return {};
@@ -386,7 +387,7 @@ Image cap(CapColour c, juce::uint32 seed, float scale, float px0, float py0)
                                      { 0.95f, 0.36f, 0.46f }, { 0.62f, 0.64f, 0.67f }, { 0.34f, 0.35f, 0.37f } };
     Rng rn(seed);
     const int IW = (int)std::ceil(CAP_W * scale), IH = (int)std::ceil(CAP_H * scale);
-    Image img(Image::ARGB, IW, IH, true);
+    Image img = swtd::picture(Image::ARGB, IW, IH, true);
     const float A = 10.5f, B = 14.0f, CH = 1.6f, RC = 2.4f;   /* half its width, half its length, the chamfer, the plan's corners */
     const float CX = CAP_FX, CY = CAP_FY, HGT = 10.0f;
     const float warm = rn.bi() * 0.012f, rub = 0.4f + 0.6f * rn.next(), brushA = rn.bi() * 0.06f;
@@ -496,7 +497,7 @@ Image bareStem(juce::uint32 seed, float scale, float px, float py)
     auto it = cache().find(key);
     if (it != cache().end()) return it->second;
     Rng rn(seed);
-    Image img(Image::ARGB, (int)std::ceil(CAP_W * scale), (int)std::ceil(CAP_H * scale), true);
+    Image img = swtd::picture(Image::ARGB, (int)std::ceil(CAP_W * scale), (int)std::ceil(CAP_H * scale), true);
     juce::Graphics g(img);
     g.addTransform(juce::AffineTransform::scale(scale));
     /* the blade: a flat steel tab standing out of the slot, a hair bent; a hole near its top (where the cap clipped on);
@@ -684,7 +685,7 @@ Image knob(float d, juce::uint32 seed, float scale)
     if (it != cache().end()) return it->second;
     Rng rn(seed);
     float size = d + 30.0f;
-    Image img(Image::ARGB, (int)(size * scale), (int)(size * scale), true);
+    Image img = swtd::picture(Image::ARGB, (int)(size * scale), (int)(size * scale), true);
     juce::Graphics g(img);
     g.addTransform(juce::AffineTransform::scale(scale));
     float c = size * 0.5f, R = d * 0.5f;
