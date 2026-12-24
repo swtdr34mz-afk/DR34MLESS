@@ -176,7 +176,7 @@ void DdProcessor::handleMidi(const juce::MidiMessage &m)
         int cc = m.getControllerNumber(), v = m.getControllerValue();
         if (cc == 1) dd_modwheel(engine, (float)v / 127.0f);
         else if (cc == 64) dd_sustain(engine, v >= 64);
-        else if (cc == 74) dd_slide(engine, ch, (float)v / 127.0f);   /* (around the brilliance sliders: never holds them) */
+        else if (cc == 74) dd_slide(engine, ch, (int)std::lround(value(P_TOUCH)) == TM_MPE && ch > 0 ? mpeSlide.map((float)v / 127.0f) : (float)v / 127.0f);   /* (around the brilliance sliders: never holds them) */
         else if (cc == 120 || cc == 123) dd_all_off(engine);
     } else if (m.isAllNotesOff()) dd_all_off(engine);
 }
@@ -368,6 +368,7 @@ void DdProcessor::copyLayer(int from, int to)
 void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto state = apvts.copyState();
+    mpeSlide.save(state);
     midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
@@ -405,6 +406,7 @@ void DdProcessor::setStateInformation(const void *data, int size)
     uiScale.store(xml->hasAttribute("uiScale") ? (float)juce::jlimit(0.35, 1.3, xml->getDoubleAttribute("uiScale")) : lastScale());
     uiView.store(juce::jlimit(0, 1, xml->getIntAttribute("uiView", lastView())));
     auto mlState = juce::ValueTree::fromXml(*xml);
+    mpeSlide.load(mlState);
     midiLearn.load(mlState, *this);
     /* saved before LEVEL went down to silence: the same loudness in today's scale */
     if (!xml->hasAttribute("levelScale"))
