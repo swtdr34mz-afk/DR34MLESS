@@ -120,6 +120,13 @@ int main()
         check(std::abs(proc.value(LP(0, LP_LEVEL)) - 0.56f) < 0.002f, "an old state: LEVEL moved to the new scale");
         proc.setStateInformation(st.getData(), (int)st.getSize());
         check(std::abs(proc.value(LP(0, LP_LEVEL)) - 0.5f) < 0.002f, "a new state: LEVEL as saved");
+        proc.setValue(LP(0, LP_AL), 0.8f);
+        proc.getStateInformation(st);
+        auto x2 = juce::AudioProcessor::getXmlFromBinary(st.getData(), (int)st.getSize());
+        x2->removeAttribute("alScale");
+        juce::MemoryBlock old2; juce::AudioProcessor::copyXmlToBinary(*x2, old2);
+        proc.setStateInformation(old2.getData(), (int)old2.getSize());
+        check(std::abs(proc.value(LP(0, LP_AL)) - 0.4f) < 0.002f, "an old state: AL moved to the new scale");
     }
     std::printf(fails ? "%d FAILED\n" : "all ok\n", fails);
     return fails ? 1 : 0;

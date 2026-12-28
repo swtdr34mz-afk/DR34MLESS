@@ -332,6 +332,7 @@ void DdProcessor::loadUserPresets()
             for (int i = 0; i < DD_NPARAM; i++)
                 u.v[(size_t)i] = juce::jlimit(0.0f, dd_param_max(i), (float)xml->getDoubleAttribute("p" + juce::String(i), def[(size_t)i]));
             if (xml->getIntAttribute("version", 1) < 2) dd_level_v1(u.v.data());   /* (LEVEL's old scale) */
+            if (xml->getIntAttribute("version", 1) < 3) dd_al_v1(u.v.data());      /* (AL's old scale) */
             userPresets.push_back(std::move(u));
             userCategories.push_back(swtd::presets::categoryOf(f, presetFolder()));
         }
@@ -343,7 +344,7 @@ int DdProcessor::savePreset(const juce::String &name)
     if (clean.isEmpty()) return -1;
     juce::XmlElement xml("DR34MLESSPATCH");
     xml.setAttribute("name", clean);
-    xml.setAttribute("version", 2);          /* 2: LEVEL goes down to silence */
+    xml.setAttribute("version", 3);          /* 2: LEVEL goes down to silence, 3: AL reaches 10 octaves */
     for (int i = 0; i < DD_NPARAM; i++) xml.setAttribute("p" + juce::String(i), (double)value(i));
     auto folder = presetFolder();
     folder.createDirectory();
@@ -375,6 +376,7 @@ void DdProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("bank", 3);   /* (2.0: the SIGNATURE patches in front; 3: the factory is INIT + 3, the old bank Legacy) */
     xml->setAttribute("hostProgram", hostProgram);
     xml->setAttribute("levelScale", 2);
+    xml->setAttribute("alScale", 2);
     xml->setAttribute("patchName", shownName);
     if (uiScale.load() > 0.0f) xml->setAttribute("uiScale", (double)uiScale.load());
     xml->setAttribute("uiView", uiView.load());
@@ -413,6 +415,12 @@ void DdProcessor::setStateInformation(const void *data, int size)
         for (int l = 0; l < DD_NLAYER; l++) {
             auto ch = mlState.getChildWithProperty("id", paramId(LP(l, LP_LEVEL)));
             if (ch.isValid()) ch.setProperty("value", 0.12 + 0.88 * (double)ch.getProperty("value"), nullptr);
+        }
+    /* saved while AL reached only 5 octaves: the same sweep in today's scale */
+    if (!xml->hasAttribute("alScale"))
+        for (int l = 0; l < DD_NLAYER; l++) {
+            auto ch = mlState.getChildWithProperty("id", paramId(LP(l, LP_AL)));
+            if (ch.isValid()) ch.setProperty("value", 0.5 * (double)ch.getProperty("value"), nullptr);
         }
     apvts.replaceState(mlState);
 }

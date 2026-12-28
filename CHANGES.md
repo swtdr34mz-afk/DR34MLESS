@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- The filter envelope's AL now reaches 10 octaves (was 5): from LPF at 0 it opens the filter all the way. Patches and saved projects sound as before.
+
 ## 3.7
 - MPE: the slide (CC 74) no longer shuts the filter on controllers that start it at 0 (like the Osmose). New MPE SLIDE menu: UP ONLY (new default), AROUND KNOB (the old way, kept by older projects) or OFF, plus its depth. <!-- no-announce -->
 

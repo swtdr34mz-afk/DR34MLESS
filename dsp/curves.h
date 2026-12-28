@@ -31,7 +31,7 @@ static inline float dc_lpf(float v) { return 30.0f * exp2f(dc_lpf_oct(v)); }
 static inline float dc_hpf(float v) { return 12.0f * exp2f(v * 10.0f); }
 static inline float dc_q(float v) { return 0.55f + 6.0f * v * v; }                          /* no self-oscillation */
 static inline float dc_il(float v) { return -5.0f * v; }                                   /* 0 .. -5 (octaves for the LPF) */
-static inline float dc_al(float v) { return 5.0f * v; }                                    /* 0 .. +5 */
+static inline float dc_al(float v) { return 10.0f * v; }                                   /* 0 .. +10 octaves: from LPF 0 all the way open */
 static inline float dc_coarse(float v) { return dc_bip(v) * 5.0f; }                        /* +-5 semitones */
 static inline float dc_fine(float v) { return dc_bip(v); }                                 /* +-1 semitone */
 static inline float dc_detune(float v) { return dc_bip2(v); }                              /* +-1 semitone, fine near 0 */

@@ -822,3 +822,8 @@ void dd_level_v1(float *v)
 {
     for (int l = 0; l < DD_NLAYER; l++) v[LP(l, LP_LEVEL)] = 0.12f + 0.88f * v[LP(l, LP_LEVEL)];
 }
+
+void dd_al_v1(float *v)
+{
+    for (int l = 0; l < DD_NLAYER; l++) v[LP(l, LP_AL)] *= 0.5f;
+}

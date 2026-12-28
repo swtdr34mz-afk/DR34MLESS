@@ -108,6 +108,8 @@ void dd_free(dd_t *u);
 void dd_set_rate(dd_t *u, float sample_rate);   /* (silences) */
 /* patches saved before LEVEL went down to silence (LEVEL then started at 12 %): their LEVEL in today's values */
 void dd_level_v1(float *v);
+/* patches saved while AL reached only 5 octaves: their AL in today's values (same sweep) */
+void dd_al_v1(float *v);
 void dd_param(dd_t *u, int p, float v);
 float dd_get(const dd_t *u, int p);
 
