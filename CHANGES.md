@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 3.8
 - The filter envelope's AL now reaches 10 octaves (was 5): from LPF at 0 it opens the filter all the way. Patches and saved projects sound as before.
 
 ## 3.7
