@@ -605,7 +605,7 @@ void EnvGraph::paint(juce::Graphics &g)
         g.fillPath(dash);
         g.drawText("CUTOFF = THE SLIDERS", juce::Rectangle<float>(p.getRight() - 240, ym - 20, 236, 16), juce::Justification::centredRight);
         g.setColour(c.withAlpha(0.5f));
-        g.drawText("+5", juce::Rectangle<float>(p.getX() - 28, p.getY() - 8, 24, 16), juce::Justification::centredRight);
+        g.drawText("+10", juce::Rectangle<float>(p.getX() - 28, p.getY() - 8, 24, 16), juce::Justification::centredRight);
         g.drawText("-5", juce::Rectangle<float>(p.getX() - 28, p.getBottom() - 8, 24, 16), juce::Justification::centredRight);
     }
     juce::Path s;
