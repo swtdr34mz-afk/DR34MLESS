@@ -175,7 +175,7 @@ void DdProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber(), v = m.getControllerValue();
         if (cc == 1) dd_modwheel(engine, (float)v / 127.0f);
-        else if (cc == 64) dd_sustain(engine, v >= 64);
+        else if (cc == 64 || cc == 121) dd_sustain(engine, cc == 64 && v >= 64);   /* (121: all controllers back - the pedal is up) */
         else if (cc == 74) dd_slide(engine, ch, (int)std::lround(value(P_TOUCH)) == TM_MPE && ch > 0 ? mpeSlide.map((float)v / 127.0f) : (float)v / 127.0f);   /* (around the brilliance sliders: never holds them) */
         else if (cc == 120 || cc == 123) dd_all_off(engine);
     } else if (m.isAllNotesOff()) dd_all_off(engine);
